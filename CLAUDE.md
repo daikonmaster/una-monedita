@@ -18,7 +18,7 @@ App de finanzas personales de Franco Recabarren. Registra gastos e ingresos en N
 ## Design system: cyber brutalista (sistema "Franco Recabarren", claro/oscuro)
 
 Reemplaza al sistema Monefy (Nunito + Fraunces, verde, radios, sombras). Definido en `app/globals.css` (su cabecera y comentarios son la fuente de verdad) con CSS vars por tema. El sistema de origen vive en Claude Design (artefacto "Franco Recabarren"); `app/globals.css` es su traducción a la app.
-- App = SPA client-side: 4 pantallas (Resumen donut, Movimientos, Calendario, Categorías) + Fijos + Ajustes, navegación interna. Móvil: 5 pestañas (Categorías se abre desde Ajustes → "Categorías y presupuestos"); desktop: sidebar con las 6 y los botones Agregar gasto/ingreso arriba (atajos `g` / `i`).
+- App = SPA client-side: Resumen (donut), Movimientos, Calendario, Hábitos, Fijos, Ajustes y Categorías, navegación interna. Móvil: 5 pestañas (Resumen, Movimientos, Calendario, Hábitos, Ajustes); Fijos se abre desde una tarjeta en Resumen (con ‹ para volver) y Categorías desde Ajustes → "Categorías y presupuestos"; desktop: sidebar con /01 Resumen, /02 Movimientos, /03 Calendario, /04 Fijos, /05 Hábitos, /06 Ajustes (Categorías también dentro de Ajustes) y los botones Agregar gasto/ingreso arriba (atajos `g` / `i`).
 - Modales: todos usan `components/app/Sheet.tsx` (`role="dialog"`, foco que entra y vuelve, trap de Tab, Escape) + `SheetHeader` + `ConfirmRow` (confirmación destructiva dentro del sheet). Nunca dos sheets apilados.
 - Avisos: `Toast` (ui.tsx) dentro del Shell; `notice = { kind: "error" | "success", text }`; los errores no se cierran solos, los éxitos a los 2.5 s.
 - Fuentes (next/font en `app/layout.tsx`): **JetBrains Mono** (`--font-jb` → `--font-mono`, toda la UI, pesos 400/500/700) y **Anton** (`--font-anton` → `--font-display`, clase `.display`, solo titulares y cifras de 22px o más). `.num` y `.amount` son mono 700 tabular; `.num-coin` y `.sheet-title` son Anton.
@@ -26,7 +26,7 @@ Reemplaza al sistema Monefy (Nunito + Fraunces, verde, radios, sombras). Definid
 - **Un color = un significado** (tokens en `app/globals.css`): `--ink`/`--paper` (texto y fondo); ingresos = tinta (`--income`); gastos y acento = violeta (`--violet`, `--expense`: enlaces, foco, barras de datos); lima (`--lime`, `.is-lime`) solo para el "Disponible hoy", siempre como fondo con `--on-lime`. Colores de categoría `--cat-*` y los hex de Notion son datos y se conservan: `CatBubble` es cuadrado, color pleno, borde tinta y glifo `--on-cat`. Los nombres viejos (`--bg`, `--surface`, `--text`, `--accent*`, `--income*`, `--expense*`) siguen existiendo y apuntan a la paleta nueva. `.is-lime` e `.is-inv` reasignan los tokens de texto para sus hijos. No usar `#fff` fijo.
 - Tema: `Theme = "system" | "light" | "dark"` (default `system`). El tema resuelto vive en `<html data-theme>`; un script en `app/layout.tsx` lo escribe antes del primer paint y el store lo mantiene. Los tokens están en `:root` + `[data-theme]` para que resuelvan fuera de `.app-root`.
 - Acento: un solo acento (violeta). El selector de color, `data-accent` y `um.accent` ya no existen; el store borra `um.accent` viejo al cargar.
-- Clases del contrato: `.card` / `.card-hero` (única receta de tarjeta, borde 1.5px; `.card-hero` trae marcas + en las esquinas, `.mk` se las da a otro bloque con `position: relative`), `.btn` y variantes (`-primary` tinta, una por pantalla; `-accent` violeta; `-ghost`; `-block`), `.seg` (SegmentedControl, `role="radiogroup"`), `.field` / `.field-wrap` (inputs sin borde propio), `.tag` (`inv`, `v`, `lime`), `.track` + `.fill` (`near` = trama, `over` = tinta), `.eyebrow`, `.label`, `.sec-label` (numeración fija en `Shell.tsx`: /01 Resumen, /02 Movimientos, /03 Calendario, /04 Fijos, /05 Categorías, /06 Ajustes), `.kicker`, `.bracket`, `.caption`, `.link`, `.hatch`, `.rule`, `.row`, `.statusbar`, `.sr-only`.
+- Clases del contrato: `.card` / `.card-hero` (única receta de tarjeta, borde 1.5px; `.card-hero` trae marcas + en las esquinas, `.mk` se las da a otro bloque con `position: relative`), `.btn` y variantes (`-primary` tinta, una por pantalla; `-accent` violeta; `-ghost`; `-block`), `.seg` (SegmentedControl, `role="radiogroup"`), `.field` / `.field-wrap` (inputs sin borde propio), `.tag` (`inv`, `v`, `lime`), `.track` + `.fill` (`near` = trama, `over` = tinta), `.eyebrow`, `.label`, `.sec-label` (numeración fija en `Shell.tsx`: /01 Resumen, /02 Movimientos, /03 Calendario, /04 Fijos, /05 Hábitos, /06 Ajustes), `.kicker`, `.bracket`, `.caption`, `.link`, `.hatch`, `.rule`, `.row`, `.statusbar`, `.sr-only`.
 - Bordes móvil (`Shell.tsx` + `globals.css`): `.app-root` mide `100dvh` (el viewport visible real, en todos los navegadores), así que el documento no scrollea; el scroll vive en cada `.app-scroll`. Solo en iOS (`@supports (-webkit-touch-callout: none)`) y solo con el shell (`html:has(.app-shell)`, clase solo del root de `Shell.tsx`) se traba el documento (`overflow: hidden`) y se apaga el rebote (`overscroll-behavior: none` en html/body, `contain` en `.app-shell .app-scroll`). En Android no: con cualquiera de los dos en la raíz Chrome apaga el pull-to-refresh, la única forma de recargar la PWA instalada. `/setup` usa `.app-root` pero no `.app-shell`, y sigue scrolleando. **Nunca `100vh`/`100lvh` en el shell:** en el móvil miden la pantalla con las barras del navegador ocultas y toda la app scrollea (pasó con `100lvh` en iOS). Header: `max(10px, safe-area-inset-top - 8px)`. `.mobile-nav`: `max(8px, inset inferior)`; en pestaña de Safari iOS `max(14px, …)` porque la píldora flotante de la URL monta ~13px sobre la página (ahí el inset es 0); en standalone vuelve al inset. `.chin-tint` (tira fija de 2px `--surface` bajo la nav): Safari 26 ignora `theme-color` y tiñe la franja de su barra con el fondo del elemento fijo que toca el borde inferior. Móvil: `touch-action: manipulation`; botones y nav sin selección ni menú de mantener presionado (el resto del texto, como los IDs de Notion en Ajustes, se puede copiar). `store.tsx` copia `--bg` a `meta[name="theme-color"]` al cambiar el tema.
 - Iconos: **lucide-react** vía `lib/icon-registry.ts` (registro explícito ~180 nombres, tree-shaken) + `components/app/Icon.tsx`. Trazo cuadrado (`strokeLinecap="square"`, `miter`, grosor máx. 1.75).
 - Categorías guardan `Icon` (nombre Lucide PascalCase) + `Color` (hex) en Notion.
@@ -46,7 +46,7 @@ NOTION_DB_FX_RATES=36d5c48e-39b6-8195-b489-d81b1bd2b9c8
 ```
 
 `NOTION_TOKEN` NO va acá en texto plano: vive solo en `.env.local` (desarrollo en
-localhost). En Vercel NO se define: cada persona conecta su Notion en `/setup`. Esquema completo de las 6 bases (props, tipos, valores válidos, ejemplos
+localhost). En Vercel NO se define: cada persona conecta su Notion en `/setup`. Esquema completo de las 8 bases (props, tipos, valores válidos, ejemplos
 de payload) documentado para agentes en [docs/NOTION-SCHEMA.md](docs/NOTION-SCHEMA.md)
 y espejado como página "📖 Guía del sistema (para agentes)" dentro de la página
 principal de Notion (publicada por `scripts/publish-notion-guide.ts`).
@@ -61,12 +61,12 @@ principal de Notion (publicada por `scripts/publish-notion-guide.ts`).
 
 ## Auth (sin contraseña: conectar Notion es el ingreso)
 
-- No hay `APP_PASSWORD` ni login. La única credencial es la cookie **`__Host-um_notion`** (producción) / `um_notion` (desarrollo): JWE `dir`/`A256GCM` con el token de Notion y los 6 IDs de bases, clave = SHA-256(`"um_notion:v1:" + AUTH_COOKIE_SECRET`), audiencia `um_notion`. `httpOnly`, `SameSite=Lax`, `Secure` + prefijo `__Host-` en producción. "Recordar en este dispositivo" = 400 días; sin recordar, cookie de sesión del navegador y vence a las 24 h. El servidor no guarda nada.
+- No hay `APP_PASSWORD` ni login. La única credencial es la cookie **`__Host-um_notion`** (producción) / `um_notion` (desarrollo): JWE `dir`/`A256GCM` con el token de Notion y los 6 IDs de bases (+ `habits` / `habitLogs`, opcionales: una cookie vieja sin ellos sigue valiendo), clave = SHA-256(`"um_notion:v1:" + AUTH_COOKIE_SECRET`), audiencia `um_notion`. `httpOnly`, `SameSite=Lax`, `Secure` + prefijo `__Host-` en producción. "Recordar en este dispositivo" = 400 días; sin recordar, cookie de sesión del navegador y vence a las 24 h. El servidor no guarda nada.
 - Cada dispositivo/persona trae su propia cookie y ve solo su Notion: una instalación puede servir a varias personas. `lib/notion/*` exige `creds: NotionCreds` en cada llamada y **nunca** cae a variables de entorno.
 - Código: `lib/auth/session.ts` (cookie, `resolveNotionCreds(cookieHeader, host)`, `getNotionCredsFromRequest`, `getConfigStatus`, `secretProblem`, `usingBuildSecret`, `devAuthBypass`), `lib/auth/csrf.ts` (`csrfVerdict`, puro), `lib/auth/rate-limit.ts`.
 - Proxy (`proxy.ts` en raíz; Next.js 16 usa `proxy.ts`, NO `middleware.ts`, y se exporta como `proxy`). Orden: (1) `secretProblem()` → 503; (2) **CSRF de `/api/*` antes de todo lo demás**; (3) bypass de desarrollo; (4) públicas por igualdad exacta: `/setup`, `/api/setup` y `/api/setup/restore`; (5) atajos de compatibilidad: `/login` redirige, `/api/auth` DELETE 200 / POST 410 (**TODO 2026-11-15: borrar**); (6) cookie válida → pasa; (7) migración de la cookie vieja `um_session` (reescribe el header Cookie del pedido y setea la nueva); (8) sin credenciales: páginas → `/setup?reason=missing|expired`, API → `401 { error:"Notion no conectado", code:"notion_disconnected" }`.
 - CSRF (necesario porque `/api/setup` es público y las cookies son `SameSite=Lax`): a `/api/*` no se llega navegando cross-site; las escrituras exigen `Sec-Fetch-Site: same-origin` y `Origin` = host (https en producción, `Origin: null` bloqueado); POST/PUT/PATCH exigen `Content-Type: application/json` (415). Todo `fetch` de escritura del cliente debe mandar ese header (también `body: "{}"` en POST sin cuerpo).
-- `/api/setup` POST: valida el token (`users/me`), busca las 6 bases hijas de la página, prepara Subscriptions (agrega Type/DueDay/LastChargedDate/EndDate si faltan) y Transactions (`PaymentMethod`, `ensureTransactionsSchema`), ambos best-effort: un fallo solo se loguea y no bloquea, límite 10 intentos / 15 min por IP, setea la cookie. DELETE: la borra (idempotente). `/api/me` → `{ connected, via: "cookie"|"legacy"|"dev"|null, remember }`.
+- `/api/setup` POST: valida el token (`users/me`), busca las 6 bases hijas de la página, crea las de Hábitos si faltan (`ensureHabitsDatabases`, también best-effort y sus ids van en la cookie), prepara Subscriptions (agrega Type/DueDay/LastChargedDate/EndDate si faltan) y Transactions (`PaymentMethod`, `ensureTransactionsSchema`), ambos best-effort: un fallo solo se loguea y no bloquea, límite 10 intentos / 15 min por IP, setea la cookie. DELETE: la borra (idempotente). `/api/me` → `{ connected, via: "cookie"|"legacy"|"dev"|null, remember }`.
 - **Respaldo de la conexión en localStorage (`um.conn`):** Safari en iOS borra la cookie al cerrar el navegador aunque dure 400 días, y habría que reconectar Notion cada vez. Con "recordar", `/api/setup` POST devuelve además `backup` (el MISMO JWE de la cookie, nunca el token en claro) y el cliente lo guarda en `localStorage["um.conn"]` (`lib/conn-backup.ts`: `readConnBackup`/`saveConnBackup`/`clearConnBackup`). Si la cookie desaparece, `/setup` (sin `reason`, o `missing`/`expired`) llama `POST /api/setup/restore { value }`, que valida el JWE (descifra y `remember`) y vuelve a setear la cookie; muestra "Reconectando…" mientras tanto. `GET /api/setup/restore` devuelve el valor de la cookie vigente (404 si no hay una recordada) para que un dispositivo ya conectado cree su copia (`AppRoot` y `/setup` lo piden una vez si no hay copia). La copia se borra al desconectar (Ajustes), con `reason=revoked`, ante `401 backup_invalid` y si volvemos a `/setup` <30 s después de conectar sin cookie (marca `um.justConnected` en sessionStorage: evita el bucle de restauraciones cuando el navegador rechaza cookies). Trade-off aceptado: a diferencia de la cookie `httpOnly`, el JS del origen puede leer ese blob (credencial al portador hasta que venza o se rote `AUTH_COOKIE_SECRET`). Límite de 20 intentos / 15 min por IP en el POST.
 - **Desarrollo local:** `devAuthBypass(host)` exige `NODE_ENV=development` + `DEV_AUTH_BYPASS=1` + host `localhost`/`127.0.0.1`/`[::1]`; entonces usa las credenciales de `.env.local`. Nunca definir `DEV_AUTH_BYPASS` ni `NOTION_*` en Vercel.
 - Cliente: cualquier 401 de la API (`HttpError.expired`) = sin conexión; `apiFetch` (store) avisa una vez y hace `location.replace("/setup?reason=expired")`, o `reason=revoked` si el cuerpo trae `code: "notion_token_invalid"` (Notion rechazó el token). La página del dashboard también redirige a `/setup?reason=revoked` en ese caso. Las rutas envuelven las llamadas a Notion con `withNotionErrors` / `notionErrorResponse` para que un token rechazado siempre sea 401.
@@ -82,7 +82,8 @@ SPA: única ruta visible `/dashboard` renderiza `<AppRoot>` (server fetch inicia
 | Movimientos (agrupado + edición) | ✅ |
 | Calendario (grilla + detalle día) | ✅ |
 | Fijos / recurrentes (lista única compacta + ✓ Registrar pago + contador mensual) | ✅ |
-| Categorías (CRUD + Tienda Iconos) | ✅ |
+| Hábitos (Hoy, Puntos, Estadísticas, Logros; ver sección Hábitos) | ✅ |
+| Categorías (CRUD + Tienda Iconos; se abre desde Ajustes) | ✅ |
 | Ajustes (moneda, saldo "¿Cuánta plata tenés hoy?", tema, dashStyle, Notion: cambiar/desconectar, mantenimiento) | ✅ |
 
 ## API Routes
@@ -103,12 +104,30 @@ SPA: única ruta visible `/dashboard` renderiza `<AppRoot>` (server fetch inicia
 | `/api/subscriptions` | GET/POST | Lista recurrentes (`?status=`) / crea |
 | `/api/subscriptions/[id]` | PATCH/DELETE | Edita / borra (`in_trash`) |
 | `/api/subscriptions/[id]/pay` | POST | Registrar pago: crea Transaction con la fecha elegida por el usuario (default hoy) y avanza `NextChargeDate` un período; `409` si `expectedNext` no coincide (ya se había registrado) |
-| `/api/subscriptions/migrate` | POST | "Preparar Notion": agrega las props que falten a Subscriptions y a Transactions (`PaymentMethod`) (idempotente) |
+| `/api/subscriptions/migrate` | POST | "Preparar Notion": agrega las props que falten a Subscriptions y a Transactions (`PaymentMethod`) y asegura las bases de Hábitos (idempotente). Re-emite la cookie y devuelve `backup` (si recuerda) y `habitsError` (si las bases de Hábitos fallaron; no bloquea) |
+| `/api/habits` | GET/POST | Lista `{ habits }` / crea (name, kind, frequency, target, date?, icon?; combinaciones y metas validadas). `409 habits_not_ready` si faltan las bases |
+| `/api/habits/[id]` | PATCH | Edita; `status: "Archivado"` archiva |
+| `/api/habits/[id]/toggle` | POST | `{ date, done, name }`: tilda/destilda un día (idempotente, `toggleDay`); devuelve el log del mes |
+| `/api/habits/logs` | GET | Todos los logs mensuales `{ logs }` |
+| `/api/habits/prepare` | POST | Crea Habits/HabitLogs si faltan y re-emite la cookie con sus ids (`{ ok, created, backup? }`); sin cookie (dev) devuelve los ids para `.env.local` |
 | `/api/budgets` | GET | Lista presupuestos del mes (`?year=YYYY&month=1-12`) |
 | `/api/budgets` | POST | Crea presupuesto (name, limit, currency, month, categoryId?) |
 | `/api/budgets/[id]` | PATCH | Edita límite / recurring / alertAt80 |
 | `/api/notion/guide` | POST | Publica `docs/NOTION-SCHEMA.md` como subpágina "📖 Guía del sistema" en Notion (creds de la conexión); reemplaza los IDs de ejemplo por los de la conexión (`personalizeGuide` en `lib/notion/markdown-blocks.ts`) |
-| `/api/me` | GET | Estado de la conexión `{ connected, via, remember }`; `?full=1` además resuelve los 6 DB IDs + página padre |
+| `/api/me` | GET | Estado de la conexión `{ connected, via, remember }`; `?full=1` además resuelve los DB IDs + página padre |
+
+## Hábitos
+
+Pantalla `/05 Hábitos` (`screen-habitos.tsx`, editor `modal-habito.tsx`). Lógica pura en `lib/habits.ts` (tests: `scripts/test-habits.ts`); Notion en `lib/notion/habits.ts`. Esquema → [docs/NOTION-SCHEMA.md](docs/NOTION-SCHEMA.md#habits).
+
+- **Modelo:** DB `Habits` (Name, Kind `Hábito|Tarea`, Frequency, Target, Date, Icon, Status `Activo|Archivado`, Order) y `HabitLogs` = una página por hábito y mes (`Habit`, `Month` = `YYYY-MM-01`, `Days` = `"1,2,5,7"` ordenado/único, `Count`). Duplicados tolerados (se unen los días). Fechas siempre locales `YYYY-MM-DD` (`lib/date-range.ts`), nunca UTC.
+- **Frecuencias:** Hábito ∈ Diaria/Semanal/Mensual/Anual; Tarea ∈ Una vez/Diaria. Meta: Diaria y Una vez = 1; Semanal 1–7; Mensual 1–31; Anual 1–366. El período se reinicia solo: semanas desde el **lunes**, mes calendario, año calendario (`countInPeriod` cruza meses). Una tarea "Una vez" vencida y sin hacer sigue en Hoy hasta tildarla.
+- **Puntos:** tilde de hábito +10, tarea hecha +5; bonus al llegar a la meta del período: Semanal +20, Mensual +50, Anual +200 (Diaria 0). **Nivel = `floor(puntos / 250) + 1`**. Todo se calcula al leer (no se guarda).
+- **Logros** (`achievements`): Primer paso, Racha de 7/30/100, Semana perfecta, Mes perfecto, 100 y 500 tildes, 10 y 50 tareas, Meta anual.
+- **Archivar, no borrar:** `Status = Archivado` saca el hábito de Hoy y de los chequeos de "semana/mes perfecto", pero sus puntos y logros se conservan.
+- **Carga perezosa:** el store pide hábitos y logs recién al abrir la pantalla. Si la cookie no trae ids de las bases o la API responde `409 habits_not_ready`, llama `POST /api/habits/prepare` (crea las bases, re-emite la cookie, guarda `backup` en `um.conn`) y reintenta una vez. Conexiones viejas siguen válidas.
+- **Tildes optimistas:** se marcan al instante y se envían a `/api/habits/[id]/toggle` serializados por hábito+mes (la cola evita que dos tildes rápidos se pisen en Notion); si uno falla, el último fallo revierte los días tocados al último estado confirmado por el servidor (`setLocalDay` / `applyServerLog` / `revertToConfirmed`). El toggle del servidor es idempotente.
+- Diseño: violeta para barras de datos, nunca lima; seleccionado = invertido (`.is-inv`); tap targets ≥ 44px.
 
 ## Gastos/ingresos fijos (recurrentes)
 
@@ -238,13 +257,13 @@ SPA: única ruta visible `/dashboard` renderiza `<AppRoot>` (server fetch inicia
 
 - `AppRoot.tsx` — StoreProvider + Shell, recibe initial data del server
 - `store.tsx`: context store wired a API (CRUD tx/categorías/fijos/presupuestos, rango de fechas, cache por año, `available`/`today`/`setAvailableToday`, theme/dashStyle). Todo `fetch` pasa por `apiFetch`: un 401 = Notion desconectado → aviso + `location.replace("/setup?reason=expired|revoked")`. Los errores de mutación llegan al toast con el motivo real del servidor (`HttpError` / `failureText`)
-- `Shell.tsx` — layout responsive (Sidebar desktop / BottomNav móvil), nav (`NAV` con la numeración /01 a /06), `PageHead`, `statusbar` en el sidebar
+- `Shell.tsx` — layout responsive (Sidebar desktop / BottomNav móvil), nav (`NAV` con la numeración /01 a /06; en móvil Hábitos es pestaña y Fijos sale de una tarjeta en Resumen), `PageHead`, `statusbar` en el sidebar
 - `Icon.tsx` — `Icon` (Lucide vía registry, trazo cuadrado) + `CatBubble` (cuadrado, color pleno, borde tinta, glifo `--on-cat`)
 - `Donut.tsx`: donut SVG segmentado; expone `DonutInner` (ancho del hueco) para que `CenterBalance` ajuste la cifra
 - `ui.tsx`: SegmentedControl (único estilo de selección; PeriodPills, Segmented), MonthNav (Calendario) / RangeNav (Resumen), CenterBalance (total del foco que se ajusta al hueco del anillo, sin saldo), ActionButton, Toast, StateView
 - `Sheet.tsx` (Sheet, SheetHeader, ConfirmRow), `Coin.tsx`, `balance.tsx` (PeriodSummary, Monedero, BalanceCard, BalanceSheet)
-- `screen-{dashboard,movimientos,calendario,categorias,recurrentes,ajustes}.tsx`
-- `modal-new-entry.tsx` (calc), `modal-icon-store.tsx` (Tienda), `modal-recurrente.tsx` (fijos), `modal-range.tsx` (selector de rango del Resumen)
+- `screen-{dashboard,movimientos,calendario,categorias,recurrentes,habitos,ajustes}.tsx`
+- `modal-new-entry.tsx` (calc), `modal-icon-store.tsx` (Tienda), `modal-recurrente.tsx` (fijos), `modal-habito.tsx` (hábitos/tareas), `modal-range.tsx` (selector de rango del Resumen)
 - `lib/icon-registry.ts`, `lib/icon-catalog.ts`, `lib/format.ts`
 - `lib/date-range.ts` — motor puro de rangos de fechas (Día/Semana/Mes/Año/Personalizado) para el Resumen
 - `lib/notion/client.ts` — `queryDatabase()` helper REST
@@ -252,6 +271,9 @@ SPA: única ruta visible `/dashboard` renderiza `<AppRoot>` (server fetch inicia
 - `lib/recurrence.ts`: motor de recurrencia de gastos/ingresos fijos (fechas, estado y contador mensual)
 - `app/setup/`: `page.tsx` (servidor: estado + motivo) y `setup-form.tsx` (cliente: formulario, "Recordar", llavero)
 - `lib/notion/budgets.ts` — CRUD de presupuestos mensuales por categoría
+- `lib/habits.ts` — motor puro de hábitos (períodos, rachas, puntos, nivel, logros, estado optimista); solo imports relativos
+- `lib/notion/habits.ts` — bases Habits/HabitLogs (`ensureHabitsDatabases`, CRUD, `setHabitDay`)
+- `lib/auth/reissue.ts` — re-emite la cookie de conexión con los ids de las bases de Hábitos (prepare/migrate)
 
 ## Vercel deployment — caveats
 

@@ -178,6 +178,8 @@ export const GUIDE_EXAMPLE_DB_IDS: Record<keyof NotionCreds["dbIds"], string> = 
   subscriptions: "36d5c48e-39b6-81fd-b57c-c1d4033101e1",
   budgets: "36d5c48e-39b6-81b5-be41-ed826914438b",
   fxRates: "36d5c48e-39b6-8195-b489-d81b1bd2b9c8",
+  habits: "36d5c48e-39b6-81c4-9d7a-e3f10b5a2c71",
+  habitLogs: "36d5c48e-39b6-81e8-a6b2-f4c7d9102e53",
 };
 
 // 32 hex sin guiones -> UUID 8-4-4-4-12. Cualquier otro valor queda como vino (sin espacios).
@@ -187,13 +189,20 @@ function toDashedUuid(id: string): string {
   return m ? m.slice(1).join("-") : t;
 }
 
+export const HABIT_ID_PLACEHOLDER = "(se crea al abrir Hábitos)";
+
 // Pura: devuelve la guía con los IDs de ejemplo cambiados por los de la conexión.
-// Un ID vacío de la conexión se deja como está (no se reemplaza ese).
+// Un ID vacío de la conexión se deja como está (no se reemplaza ese), salvo los de
+// Hábitos, que pasan a un marcador para no publicar IDs de ejemplo.
 export function personalizeGuide(markdown: string, dbIds: NotionCreds["dbIds"]): string {
   let out = markdown;
   for (const key of Object.keys(GUIDE_EXAMPLE_DB_IDS) as Array<keyof NotionCreds["dbIds"]>) {
     const target = toDashedUuid(dbIds[key] ?? "");
-    if (!target) continue;
+    if (!target) {
+      // Las bases de Hábitos pueden no existir todavía: no se publican IDs falsos.
+      if (key === "habits" || key === "habitLogs") out = out.replaceAll(GUIDE_EXAMPLE_DB_IDS[key], HABIT_ID_PLACEHOLDER);
+      continue;
+    }
     out = out.replaceAll(GUIDE_EXAMPLE_DB_IDS[key], target);
   }
   return out;

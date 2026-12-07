@@ -25,7 +25,7 @@ App de finanzas personales conectada a Notion. Registrás gastos e ingresos en m
 
 La app **no tiene usuario ni contraseña**. Conectar tu Notion es el ingreso:
 
-1. Duplicás la plantilla de Notion a tu cuenta (6 bases de datos).
+1. Duplicás la plantilla de Notion a tu cuenta (6 bases de datos; las 2 de Hábitos la app las crea sola).
 2. Creás una integración en [notion.so/my-integrations](https://www.notion.so/my-integrations) y la compartís con tu página (menú ⋯ → Conexiones).
 3. Abrís la app: sin conexión te lleva a **`/setup`**. Pegás el **token** de la integración y la **URL** de tu página, y tocás **Conectar**. La app encuentra las 6 bases sola.
 
@@ -112,7 +112,7 @@ Cada cambio llega a todos los forks, así que:
 
 ## Pantallas y funcionalidades
 
-SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 pestañas. Desktop (>760px): sidebar con las 6 pantallas y los botones **Agregar gasto / ingreso** (atajos `g` / `i`).
+SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 pestañas (Resumen, Movimientos, Calendario, Hábitos, Ajustes); **Fijos** se abre desde una tarjeta en Resumen (con el contador del mes) y vuelve con ‹. Desktop (>760px): sidebar con 6 pantallas (Resumen, Movimientos, Calendario, Fijos, Hábitos, Ajustes) y los botones **Agregar gasto / ingreso** (atajos `g` / `i`). **Categorías** cuelga de Ajustes en móvil y en desktop.
 
 | Pantalla | Qué hace |
 |----------|----------|
@@ -121,6 +121,7 @@ SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 p
 | **Calendario** | Grilla mensual con totales por día, detalle del día, balance del mes y saldo al cierre |
 | **Fijos** | Gastos e ingresos recurrentes, con ✓ para registrar cada pago y contador mensual |
 | **Categorías** | CRUD, tienda de iconos y colores, presupuesto mensual por categoría de gasto |
+| **Hábitos** | Hábitos y tareas con tilde diario, puntos y nivel, estadísticas por semana/mes/año y logros |
 | **Ajustes** | Moneda, saldo, tema, estilo del resumen, Notion y mantenimiento |
 
 ### Resumen
@@ -141,6 +142,14 @@ SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 p
 ### Fijos
 
 Lista de gastos e ingresos fijos (alquiler, suscripciones, sueldo). Cada fila dice, **para el mes en curso**: "Vence 26 oct", "Pendiente · vence hoy", "Pendiente · venció 26 sep" o "Pagado 28 sep". El **✓** abre el mismo modal de "Agregar gasto", precargado, y al confirmar crea el movimiento y avanza el próximo vencimiento. El contador **N/M pagados** se calcula contra el mes calendario: al cambiar de mes vuelve a 0 solo (los fijos que no le tocan al mes, como un anual, no cuentan).
+
+### Hábitos
+
+- **Hoy:** dos listas, "Hábitos" y "Tareas de hoy". Cada fila muestra el icono, la frecuencia, el progreso del período ("2/3 esta semana"), la racha y un tilde de 44 px; las que ya cumplieron su meta bajan al final. El tilde es instantáneo (optimista) y se guarda en Notion (`HabitLogs`, una página por hábito y mes); tocar el nombre abre el editor. **+ Nuevo** crea uno.
+- **Puntos:** hábito tildado +10, tarea hecha +5, y bonus al cumplir la meta del período (semanal +20, mensual +50, anual +200). Cada 250 puntos subís un nivel; la tarjeta muestra el total, el avance al siguiente y lo sumado esta semana. Archivar un hábito conserva su historial y sus puntos.
+- **Estadísticas:** selector Semana / Mes / Año con ‹ › (propios de esta pantalla, no tocan el período del Resumen), total de tildes y, por hábito, hechos/esperados con barra.
+- **Logros:** grilla de insignias; las logradas van invertidas y las pendientes en trama con su avance.
+- **Editor:** Tipo (Hábito / Tarea), nombre, icono, frecuencia (Hábito: Diaria, Semanal, Mensual, Anual; Tarea: Una vez, Diaria), "Veces por semana/mes/año" (1–7 / 1–31 / 1–366) y fecha para las tareas de una vez. Archivar pide confirmación.
 
 ### Ajustes
 
@@ -210,7 +219,7 @@ Todas las rutas (salvo `/api/setup` y `/api/setup/restore`) requieren la cookie 
 
 | Ruta | Método | Función |
 |------|--------|---------|
-| `/api/setup` | POST | Conecta Notion (`notionToken`, `pageUrl`, `remember`): valida el token, encuentra las 6 bases, agrega las propiedades que falten a Subscriptions y Transactions (`PaymentMethod`; si falla, no bloquea) y guarda la cookie. Pública, con límite de intentos |
+| `/api/setup` | POST | Conecta Notion (`notionToken`, `pageUrl`, `remember`): valida el token, encuentra las 6 bases, agrega las propiedades que falten a Subscriptions y Transactions (`PaymentMethod`; si falla, no bloquea), crea las bases de Hábitos si faltan (también best-effort) y guarda la cookie. Pública, con límite de intentos |
 | `/api/setup` | DELETE | Desconecta este dispositivo (borra la cookie). Idempotente |
 | `/api/setup/restore` | POST / GET | POST `{ value }`: restaura la cookie desde la copia `um.conn` de localStorage (`401 backup_invalid` si no sirve). GET: devuelve `{ value }` de la cookie recordada para crear esa copia (`404` si no hay). Pública, con CSRF y límite de intentos |
 | `/api/me` | GET | Estado de la conexión `{ connected, via, remember }`; `?full=1` suma los IDs y la página padre |
@@ -221,10 +230,17 @@ Todas las rutas (salvo `/api/setup` y `/api/setup/restore`) requieren la cookie 
 | `/api/categories`, `/api/categories/[id]` | GET, POST / PATCH, DELETE | CRUD (DELETE archiva) |
 | `/api/subscriptions`, `/api/subscriptions/[id]` | GET, POST / PATCH, DELETE | CRUD de fijos |
 | `/api/subscriptions/[id]/pay` | POST | Registra el pago: crea el movimiento y avanza `NextChargeDate`; `409` si ya estaba registrado |
-| `/api/subscriptions/migrate` | POST | Agrega a Subscriptions las propiedades que falten |
+| `/api/subscriptions/migrate` | POST | Agrega a Subscriptions las propiedades que falten y crea las bases de Hábitos si no existen (re-emite la cookie; devuelve `backup` si cambió) |
 | `/api/budgets`, `/api/budgets/[id]` | GET, POST / PATCH | Presupuestos mensuales |
+| `/api/habits` | GET / POST | Lista `{ habits }` / crea (`name`, `kind`, `frequency`, `target`, `date?`, `icon?`; combinaciones y metas validadas) |
+| `/api/habits/[id]` | PATCH | Edita; `status: "Archivado"` lo archiva |
+| `/api/habits/[id]/toggle` | POST | `{ date, done, name }`: tilda o destilda un día (idempotente) |
+| `/api/habits/logs` | GET | Todos los tildes mensuales `{ logs }` |
+| `/api/habits/prepare` | POST | Crea las bases Habits y HabitLogs si faltan y re-emite la cookie con sus ids (`{ ok, created, backup? }`) |
 | `/api/notion/guide` | POST | Publica la guía de agentes en tu Notion |
 | `/api/seed` | POST | Siembra las categorías de diseño si no hay ninguna; `?reset=1` archiva todo y resiembra |
+
+**Hábitos (backend):** las bases `Habits` y `HabitLogs` se crean solas, junto a las demás, al conectar (`/api/setup`), al usar "Preparar Notion" o la primera vez que se abre Hábitos con una conexión vieja (`/api/habits/prepare`); no hay que tocar la plantilla. Sus ids viajan en la cookie (opcionales: una cookie anterior sigue valiendo). Mientras no existan, las rutas de hábitos responden `409 { code: "habits_not_ready" }`. En desarrollo con `DEV_AUTH_BYPASS` los ids salen de `NOTION_DB_HABITS` / `NOTION_DB_HABIT_LOGS` (opcionales). Si el workspace no tiene bloques libres, Notion no deja crearlas (`restricted_resource`) y la app lo avisa.
 
 Sembrar categorías desde la consola del navegador, con la app abierta y conectada:
 
@@ -260,13 +276,14 @@ Para probar desde el celular en la misma red, conectá por `/setup` (el bypass n
 Funciones puras sin dependencias de pruebas: se compilan con `tsc` a `node_modules/.cache/um-tests` y se corren con `node`.
 
 ```bash
-npx tsc scripts/test-recurrence.ts scripts/test-balance.ts scripts/test-date-range.ts scripts/test-session.ts scripts/test-csrf.ts scripts/test-guide.ts --outDir node_modules/.cache/um-tests --module commonjs --moduleResolution node --target es2021 --esModuleInterop --skipLibCheck --strict
+npx tsc scripts/test-recurrence.ts scripts/test-balance.ts scripts/test-date-range.ts scripts/test-session.ts scripts/test-csrf.ts scripts/test-guide.ts scripts/test-habits.ts --outDir node_modules/.cache/um-tests --module commonjs --moduleResolution node --target es2021 --esModuleInterop --skipLibCheck --strict
 node node_modules/.cache/um-tests/scripts/test-recurrence.js
 node node_modules/.cache/um-tests/scripts/test-balance.js
 node node_modules/.cache/um-tests/scripts/test-date-range.js
 node node_modules/.cache/um-tests/scripts/test-session.js
 node node_modules/.cache/um-tests/scripts/test-csrf.js
 node node_modules/.cache/um-tests/scripts/test-guide.js
+node node_modules/.cache/um-tests/scripts/test-habits.js
 ```
 
 Además: `pnpm type-check`, `pnpm lint` y `pnpm build`.
@@ -311,7 +328,8 @@ components/app/
   balance.tsx           # PeriodSummary, Monedero, BalanceCard, hoja "Tu saldo"
   ui.tsx                # SegmentedControl, RangeNav, CenterBalance, BudgetAmount/BudgetBar, Toast, StateView
   Donut.tsx  Coin.tsx  Icon.tsx  Sheet.tsx  useElementSize.ts
-  modal-*.tsx           # nuevo movimiento, tienda de iconos, fijo, rango, filtros
+  screen-habitos.tsx    # Hábitos: Hoy, Puntos, Estadísticas, Logros
+  modal-*.tsx           # nuevo movimiento, tienda de iconos, fijo, hábito, rango, filtros
 
 lib/
   auth/                 # session.ts (cookie cifrada), csrf.ts, rate-limit.ts
@@ -326,7 +344,7 @@ lib/
 proxy.ts                # Acceso: secreto, CSRF, rutas públicas, cookie, migración
 .github/workflows/      # sync-upstream.yml: los forks se sincronizan solos con el original
 scripts/                # test-*.ts (puros), publish-notion-guide.ts, gen-icons.mjs
-docs/NOTION-SCHEMA.md   # Esquema de las 6 bases para agentes
+docs/NOTION-SCHEMA.md   # Esquema de las 8 bases para agentes
 ```
 
 ---

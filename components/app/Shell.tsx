@@ -9,6 +9,7 @@ import { Calendario } from "./screen-calendario";
 import { Categorias } from "./screen-categorias";
 import { Recurrentes } from "./screen-recurrentes";
 import { Ajustes } from "./screen-ajustes";
+import { HabitosScreen } from "./screen-habitos";
 import { NewEntryModal } from "./modal-new-entry";
 import { Toast } from "./ui";
 
@@ -17,12 +18,23 @@ const NAV: { id: Screen; label: string; icon: string; n: string; short: string }
   { id: "movimientos", label: "Movimientos", icon: "List", n: "02", short: "Movs." },
   { id: "calendario", label: "Calendario", icon: "CalendarDays", n: "03", short: "Calendario" },
   { id: "recurrentes", label: "Fijos", icon: "Repeat", n: "04", short: "Fijos" },
-  { id: "categorias", label: "Categorías", icon: "Tags", n: "05", short: "Categorías" },
+  { id: "habitos", label: "Hábitos", icon: "ListChecks", n: "05", short: "Hábitos" },
   { id: "ajustes", label: "Ajustes", icon: "Settings", n: "06", short: "Ajustes" },
 ];
-// Móvil: 5 pestañas (Categorías es configuración de baja frecuencia y se abre
-// desde Ajustes). El desktop conserva las 6 en el sidebar.
-const NAV_MOBILE = NAV.filter((n) => n.id !== "categorias");
+// Móvil: 5 pestañas. Fijos se abre desde Resumen y Categorías desde Ajustes;
+// el desktop conserva las 6 en el sidebar (Categorías también cuelga de Ajustes).
+const NAV_MOBILE = NAV.filter((n) => n.id !== "recurrentes");
+type ScreenMeta = { label: string; n: string };
+// Pantallas fuera de la barra: para el encabezado (/0N — Nombre).
+const SUB_META: Partial<Record<Screen, ScreenMeta>> = {
+  categorias: { label: "Categorías", n: "06" },
+};
+const metaFor = (id: Screen): ScreenMeta | undefined => NAV.find((x) => x.id === id) ?? SUB_META[id];
+// Pantalla a la que vuelve el chevron, y pestaña que queda activa, en las que cuelgan de otra.
+const BACK_TO: Partial<Record<Screen, { to: Screen; label: string }>> = {
+  categorias: { to: "ajustes", label: "Volver a Ajustes" },
+  recurrentes: { to: "dashboard", label: "Volver a Resumen" },
+};
 
 // Marca en tipografía del sistema: imagen cuadrada con borde + UNA_MONEDITA en mono.
 function Logo({ size = 30 }: { size?: number }) {
@@ -53,6 +65,13 @@ function ScreenBody({ screen }: { screen: Screen }) {
       return <Recurrentes />;
     case "categorias":
       return <Categorias />;
+    case "habitos":
+      // la pantalla no trae scroll propio: en desktop lo da el contenedor del Shell
+      return (
+        <div className="app-scroll" style={{ height: "100%", overflowY: "auto", padding: "8px 16px 24px" }}>
+          <HabitosScreen />
+        </div>
+      );
     case "ajustes":
       return <Ajustes />;
   }
@@ -60,16 +79,17 @@ function ScreenBody({ screen }: { screen: Screen }) {
 
 function MobileLayout() {
   const { screen, setScreen, openEntry } = useStore();
-  const current = NAV.find((n) => n.id === screen);
+  const current = metaFor(screen);
+  const back = BACK_TO[screen];
   const title = screen === "dashboard" ? null : current?.label;
-  // Categorías cuelga de Ajustes: la pestaña activa sigue siendo Ajustes.
-  const activeTab: Screen = screen === "categorias" ? "ajustes" : screen;
+  // Categorías cuelga de Ajustes y Fijos de Resumen: la pestaña activa es la de origen.
+  const activeTab: Screen = back ? back.to : screen;
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "max(10px, calc(env(safe-area-inset-top) - 8px)) 16px 4px", minHeight: 56, flex: "0 0 auto", borderBottom: "1.5px solid var(--ink)", background: "var(--surface)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0 }}>
-          {screen === "categorias" && (
-            <button className="icon-btn" onClick={() => setScreen("ajustes")} aria-label="Volver a Ajustes" style={{ marginLeft: -10 }}>
+          {back && (
+            <button className="icon-btn" onClick={() => setScreen(back.to)} aria-label={back.label} style={{ marginLeft: -10 }}>
               <Icon name="ChevronLeft" size={22} stroke={2.4} color="var(--text-2)" />
             </button>
           )}
@@ -120,10 +140,18 @@ function MobileLayout() {
 
 // Encabezado de las pantallas desktop: "/0N — Nombre" + titular Anton.
 function PageHead({ id }: { id: Screen }) {
-  const n = NAV.find((x) => x.id === id);
+  const { setScreen } = useStore();
+  const n = metaFor(id);
   if (!n) return null;
+  // en desktop solo Categorías es sub-pantalla (cuelga de Ajustes)
+  const back = id === "categorias" ? BACK_TO[id] : undefined;
   return (
     <>
+      {back && (
+        <button className="btn" onClick={() => setScreen(back.to)} style={{ minHeight: 44, marginBottom: 12 }}>
+          <Icon name="ChevronLeft" size={18} stroke={1.75} color="currentColor" /> Ajustes
+        </button>
+      )}
       <div className="sec-label">/{n.n} — {n.label}</div>
       <h1 className="display" style={{ fontSize: 56, margin: "8px 0 24px" }}>{n.label}</h1>
     </>
@@ -150,7 +178,7 @@ function DesktopLayout() {
         </div>
         <nav aria-label="Secciones" style={{ display: "flex", flexDirection: "column", borderTop: "1.5px solid var(--ink)" }}>
           {NAV.map((n) => {
-            const on = screen === n.id;
+            const on = screen === n.id || (n.id === "ajustes" && screen === "categorias");
             return (
               <button
                 key={n.id}
@@ -199,6 +227,14 @@ function DesktopLayout() {
             <div style={{ maxWidth: 880, margin: "0 auto", padding: "24px 24px 40px" }}>
               <PageHead id="categorias" />
               <Categorias />
+            </div>
+          </div>
+        )}
+        {screen === "habitos" && (
+          <div className="app-scroll" style={{ height: "100%", overflowY: "auto" }}>
+            <div style={{ maxWidth: 720, margin: "0 auto", padding: "24px 24px 40px" }}>
+              <PageHead id="habitos" />
+              <HabitosScreen />
             </div>
           </div>
         )}

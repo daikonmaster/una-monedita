@@ -9,6 +9,7 @@ import { useElementSize } from "./useElementSize";
 import { fmt, fmtShort } from "@/lib/format";
 import { daysBetween, isFullMonthRange, rangeLabel as formatRangeLabel } from "@/lib/date-range";
 import { budgetState } from "@/lib/budget";
+import { monthCounter } from "@/lib/recurrence";
 
 // Tamaño del anillo entre min y max que entre en el contenedor: el anillo de
 // 332px fijo no entraba en un iPhone chico (375×667).
@@ -197,6 +198,26 @@ function FitRing() {
   );
 }
 
+// Fijos ya no está en la barra móvil: se entra desde acá, con el contador del mes.
+function FijosEntry() {
+  const { subscriptions, today, setScreen } = useStore();
+  const { paid, due } = monthCounter(subscriptions, today);
+  return (
+    <div style={{ padding: "4px 16px", flex: "0 0 auto" }}>
+      <button
+        className="card"
+        onClick={() => setScreen("recurrentes")}
+        style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, width: "100%", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "var(--text)" }}
+      >
+        <Icon name="Repeat" size={20} stroke={1.75} color="var(--text)" />
+        <span style={{ flex: 1, fontWeight: 500, fontSize: 14, minWidth: 0 }}>Fijos</span>
+        <span className="num tnum" style={{ fontSize: 13, color: "var(--text-2)" }}>{paid}/{due} pagados</span>
+        <Icon name="ChevronRight" size={20} stroke={1.75} color="var(--text)" />
+      </button>
+    </div>
+  );
+}
+
 export function DashboardMobile() {
   const { dashStyle, sim, setSim, breakdown, visibleTx, currency, budgets, range, focus, loadError, rangePending } = useStore();
   const showBudgets = focus === "expense" && isFullMonthRange(range);
@@ -284,6 +305,7 @@ export function DashboardMobile() {
         <PeriodPills />
         <RangeNav />
       </div>
+      <FijosEntry />
       <div style={{ padding: "4px 16px 8px", flex: "0 0 auto" }}>
         <PeriodSummary />
       </div>

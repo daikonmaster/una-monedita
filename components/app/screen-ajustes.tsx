@@ -7,7 +7,7 @@ import { Coin } from "./Coin";
 import { SegmentedControl } from "./ui";
 import { Sheet, SheetHeader, ConfirmRow } from "./Sheet";
 import { fmt, parseAmount } from "@/lib/format";
-import { clearConnBackup } from "@/lib/conn-backup";
+import { clearConnBackup, saveConnBackup } from "@/lib/conn-backup";
 
 const NOTION_TEMPLATE_URL =
   "https://app.notion.com/p/UNA-MONEDITA-copy-3795c48e39b6803da9abf7ab40919b39?source=copy_link";
@@ -137,6 +137,8 @@ const DB_ID_LABELS: Record<string, string> = {
   subscriptions: "Subscriptions",
   budgets: "Budgets",
   fxRates: "FX Rates",
+  habits: "Hábitos",
+  habitLogs: "Registro de hábitos",
 };
 
 function MantenimientoSection() {
@@ -153,11 +155,16 @@ function MantenimientoSection() {
       const res = await fetch("/api/subscriptions/migrate", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error ?? "Error");
+      // la cookie se re-emitió con los ids de Hábitos: se actualiza la copia um.conn
+      if (typeof data.backup === "string") saveConnBackup(data.backup);
       const added: string[] = data.added ?? [];
-      setMigrateState({
-        kind: "ok",
-        message: added.length ? `Agregado: ${added.join(", ")}` : "Ya estaba al día",
-      });
+      const text = added.length ? `Agregado: ${added.join(", ")}` : "Ya estaba al día";
+      const he = data.habitsError as { code?: string; message?: string } | undefined;
+      setMigrateState(
+        he
+          ? { kind: "error", message: `${text}. Hábitos: ${he.message ?? he.code ?? "no se pudieron preparar"}` }
+          : { kind: "ok", message: text }
+      );
     } catch (err) {
       setMigrateState({ kind: "error", message: err instanceof Error ? err.message : "Error preparando Notion" });
     }

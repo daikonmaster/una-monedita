@@ -20,6 +20,10 @@ export interface NotionCreds {
     subscriptions: string;
     budgets: string;
     fxRates: string;
+    // Hábitos: opcionales. Una cookie anterior a la feature no los trae; se crean
+    // (y la cookie se reemite) la primera vez que se abre Hábitos.
+    habits?: string;
+    habitLogs?: string;
   };
 }
 
@@ -101,6 +105,8 @@ const NotionPayloadSchema = z.object({
     subscriptions: z.string(),
     budgets: z.string(),
     fxRates: z.string(),
+    habits: z.string().optional(),
+    habitLogs: z.string().optional(),
   }),
 });
 
@@ -121,6 +127,7 @@ export async function readNotionCookie(value: string | null): Promise<{ creds: N
     if (!p.success) return null;
     return {
       remember: p.data.remember,
+      // Sin claves `undefined`: una cookie vieja devuelve exactamente los 6 ids.
       creds: { token: p.data.token.trim(), dbIds: { ...p.data.db } },
     };
   } catch {
@@ -222,6 +229,8 @@ function credsFromEnv(): NotionCreds | null {
       subscriptions: process.env.NOTION_DB_SUBSCRIPTIONS?.trim() ?? "",
       budgets: process.env.NOTION_DB_BUDGETS?.trim() ?? "",
       fxRates: process.env.NOTION_DB_FX_RATES?.trim() ?? "",
+      ...(process.env.NOTION_DB_HABITS?.trim() ? { habits: process.env.NOTION_DB_HABITS.trim() } : {}),
+      ...(process.env.NOTION_DB_HABIT_LOGS?.trim() ? { habitLogs: process.env.NOTION_DB_HABIT_LOGS.trim() } : {}),
     },
   };
 }

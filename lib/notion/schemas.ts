@@ -116,3 +116,26 @@ export const FxRateSchema = z.object({
   source: z.enum(["exchangerate.host", "CoinGecko", "manual"]).nullable(),
 });
 export type FxRate = z.infer<typeof FxRateSchema>;
+
+// ─── Habit / HabitLog ──────────────────────────────────────────────────────
+export const HabitSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(["Hábito", "Tarea"]),
+  frequency: z.enum(["Diaria", "Semanal", "Mensual", "Anual", "Una vez"]),
+  target: z.number(),
+  date: z.string().nullable(),
+  icon: z.string().nullable(),
+  status: z.enum(["Activo", "Archivado"]),
+  order: z.number().nullable(),
+  createdAt: z.string(),
+});
+export type Habit = z.infer<typeof HabitSchema>;
+
+export const HabitLogSchema = z.object({
+  id: z.string(),
+  habitId: z.string(),
+  month: z.string(),
+  days: z.array(z.number()),
+});
+export type HabitLogRecord = z.infer<typeof HabitLogSchema>;
