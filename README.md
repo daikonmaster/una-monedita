@@ -25,7 +25,7 @@ App de finanzas personales conectada a Notion. Registrás gastos e ingresos en m
 
 La app **no tiene usuario ni contraseña**. Conectar tu Notion es el ingreso:
 
-1. Duplicás la plantilla de Notion a tu cuenta (6 bases de datos).
+1. Duplicás la plantilla de Notion a tu cuenta (6 bases de datos; las 2 de Hábitos la app las crea sola).
 2. Creás una integración en [notion.so/my-integrations](https://www.notion.so/my-integrations) y la compartís con tu página (menú ⋯ → Conexiones).
 3. Abrís la app: sin conexión te lleva a **`/setup`**. Pegás el **token** de la integración y la **URL** de tu página, y tocás **Conectar**. La app encuentra las 6 bases sola.
 
@@ -276,13 +276,14 @@ Para probar desde el celular en la misma red, conectá por `/setup` (el bypass n
 Funciones puras sin dependencias de pruebas: se compilan con `tsc` a `node_modules/.cache/um-tests` y se corren con `node`.
 
 ```bash
-npx tsc scripts/test-recurrence.ts scripts/test-balance.ts scripts/test-date-range.ts scripts/test-session.ts scripts/test-csrf.ts scripts/test-guide.ts --outDir node_modules/.cache/um-tests --module commonjs --moduleResolution node --target es2021 --esModuleInterop --skipLibCheck --strict
+npx tsc scripts/test-recurrence.ts scripts/test-balance.ts scripts/test-date-range.ts scripts/test-session.ts scripts/test-csrf.ts scripts/test-guide.ts scripts/test-habits.ts --outDir node_modules/.cache/um-tests --module commonjs --moduleResolution node --target es2021 --esModuleInterop --skipLibCheck --strict
 node node_modules/.cache/um-tests/scripts/test-recurrence.js
 node node_modules/.cache/um-tests/scripts/test-balance.js
 node node_modules/.cache/um-tests/scripts/test-date-range.js
 node node_modules/.cache/um-tests/scripts/test-session.js
 node node_modules/.cache/um-tests/scripts/test-csrf.js
 node node_modules/.cache/um-tests/scripts/test-guide.js
+node node_modules/.cache/um-tests/scripts/test-habits.js
 ```
 
 Además: `pnpm type-check`, `pnpm lint` y `pnpm build`.
@@ -343,7 +344,7 @@ lib/
 proxy.ts                # Acceso: secreto, CSRF, rutas públicas, cookie, migración
 .github/workflows/      # sync-upstream.yml: los forks se sincronizan solos con el original
 scripts/                # test-*.ts (puros), publish-notion-guide.ts, gen-icons.mjs
-docs/NOTION-SCHEMA.md   # Esquema de las 6 bases para agentes
+docs/NOTION-SCHEMA.md   # Esquema de las 8 bases para agentes
 ```
 
 ---

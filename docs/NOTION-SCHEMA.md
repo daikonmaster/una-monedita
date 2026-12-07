@@ -22,7 +22,7 @@ partir de él) — volvé a publicar después de editar este archivo.
 - El token NO se documenta acá — vive en `NOTION_TOKEN` (env var / secret manager),
   nunca en texto plano en el repo ni en esta página.
 - **Página principal "Una Monedita":** si hay más de una página con ese título
-  en el workspace, la viva es la que tiene las 6 bases de datos listadas abajo
+  en el workspace, la viva es la que tiene las 8 bases de datos listadas abajo
   como hijas directas. Antes de operar, confirmarlo buscando "Una Monedita".
 
 ## Cómo consultar (leer filas)
@@ -59,6 +59,8 @@ conectada.
 | Subscriptions | `36d5c48e-39b6-81fd-b57c-c1d4033101e1` | `NOTION_DB_SUBSCRIPTIONS` |
 | Budgets | `36d5c48e-39b6-81b5-be41-ed826914438b` | `NOTION_DB_BUDGETS` |
 | FX Rates | `36d5c48e-39b6-8195-b489-d81b1bd2b9c8` | `NOTION_DB_FX_RATES` |
+| Habits | `36d5c48e-39b6-81c4-9d7a-e3f10b5a2c71` | `NOTION_DB_HABITS` |
+| HabitLogs | `36d5c48e-39b6-81e8-a6b2-f4c7d9102e53` | `NOTION_DB_HABIT_LOGS` |
 
 ### Transactions
 
@@ -299,11 +301,45 @@ ese día (ej. `DueDay = 31` y el mes es febrero), usar el último día de ese me
 — nunca saltar al mes siguiente. Un fijo con `DueDay = 31` cobra el 28 (o 29)
 de febrero, no el 3 de marzo.
 
+### Tildar un hábito
+
+Cada hábito/tarea es una fila de **Habits**; los tildes viven en **HabitLogs**
+(una página por hábito y mes, ver abajo). Hay dos caminos.
+
+**Por la API de la app** (preferido: ya resuelve el mes, ordena y es idempotente;
+requiere la cookie de conexión):
+
+```
+POST /api/habits/{habitId}/toggle
+Content-Type: application/json
+
+{ "date": "2026-12-07", "done": true, "name": "Leer" }
+```
+
+`done: true` tilda el día, `done: false` lo destilda; repetir la misma acción no
+cambia nada. `name` es el nombre del hábito (solo se usa para titular la página
+del mes si hay que crearla). Responde el log del mes `{ id, habitId, month, days }`.
+
+**Directo en Notion** (sin la app):
+
+1. Buscar la página del mes en HabitLogs:
+   `POST /v1/databases/{HabitLogs}/query` con filtro
+   `{ "and": [ { "property": "Habit", "relation": { "contains": "{habitId}" } }, { "property": "Month", "date": { "equals": "2026-12-01" } } ] }`.
+   Puede devolver más de una página (duplicados): operar sobre todas.
+2. Si no hay ninguna y vas a tildar, crearla: `Name` = `"{nombre} · 2026-12"`,
+   `Habit` = relation al hábito, `Month` = `2026-12-01`, `Days` = `"7"`, `Count` = `1`.
+3. Si existe, leer `Days`, agregar (o quitar) el día, volver a escribirlo
+   ordenado, sin repetidos y separado por comas (`"1,2,5,7"`) y poner `Count` =
+   cantidad de días. Para destildar el último día dejar `Days` vacío y `Count` = 0.
+4. Releer antes de escribir: dos escrituras concurrentes sobre el mismo mes se
+   pisan (la app las serializa por hábito y mes).
+
 ### Qué NO tocar
 
 - No editar `CreatedAt` (Transactions) ni otras propiedades de solo lectura.
 - No borrar de verdad categorías/cuentas en uso — usar `Archived = true`
-  (Categories/Accounts) o `in_trash: true` (Transactions/Subscriptions).
+  (Categories/Accounts), `Status = Archivado` (Habits) o `in_trash: true`
+  (Transactions/Subscriptions).
 - No sumar montos de distinta `Currency` como si fueran comparables — no hay
   conversión automática.
 - No cobrar un fijo sin releer su estado primero (ver "Cobrar un fijo" arriba).
@@ -336,6 +372,47 @@ siguiente todavía (queda para un agente/cron futuro).
 | `Date` | date | Un valor cacheado por par y por día |
 | `Source` | select | `exchangerate.host` \| `CoinGecko` \| `manual` |
 
+### Habits
+
+Una fila = un hábito recurrente o una tarea. La app las crea sola al conectar
+(o al abrir Hábitos por primera vez); si faltan propiedades en una base ya
+existente, las completa.
+
+| Propiedad | Tipo | Notas |
+|---|---|---|
+| `Name` | title | |
+| `Kind` | select | `Hábito` \| `Tarea` |
+| `Frequency` | select | `Diaria` \| `Semanal` \| `Mensual` \| `Anual` \| `Una vez`. Hábito: Diaria, Semanal, Mensual o Anual. Tarea: `Una vez` o `Diaria` |
+| `Target` | number | Veces por período: `Diaria` / `Una vez` = 1; `Semanal` 1–7; `Mensual` 1–31; `Anual` 1–366 |
+| `Date` | date | Solo tareas `Una vez`: el día en que toca (si vence y no se hizo, sigue apareciendo hasta que se tilde) |
+| `Icon` | rich_text | Nombre de icono de la app (registro de iconos) |
+| `Status` | select | `Activo` \| `Archivado`. Archivar = no borrar: el hábito deja de aparecer en Hoy pero su historial, puntos y logros se conservan |
+| `Order` | number | Orden de la lista (ascendente) |
+
+### HabitLogs
+
+Una fila = **un hábito en un mes**. Guarda qué días de ese mes se tildó.
+
+| Propiedad | Tipo | Notas |
+|---|---|---|
+| `Name` | title | `"{hábito} · YYYY-MM"` (etiqueta, no es fuente de verdad) |
+| `Habit` | relation → Habits | |
+| `Month` | date | Primer día del mes (`YYYY-MM-01`) |
+| `Days` | rich_text | Días del mes tildados, números separados por coma, ordenados y sin repetir: `"1,2,5,7"`. Máximo un tilde por día. Vacío = ninguno |
+| `Count` | number | Cantidad de días de `Days` (se mantiene al escribir; ante duda manda `Days`) |
+
+- **Una página por hábito y mes:** al tildar el primer día de un mes se crea la
+  página; destildar sin página no crea nada.
+- **Los duplicados se toleran:** si por tildes concurrentes quedan dos páginas
+  del mismo hábito y mes, la app une sus `Days` al leer y al escribir actualiza
+  todas. No hace falta limpiarlas a mano.
+- Puntos, niveles, rachas y logros no se guardan: se calculan al leer a partir de
+  estos tildes (tilde de hábito +10, tarea hecha +5, más bonus al cumplir la meta
+  del período: Semanal +20, Mensual +50, Anual +200; semanas desde el lunes).
+  API: `GET/POST /api/habits`, `PATCH /api/habits/[id]`,
+  `POST /api/habits/[id]/toggle`, `GET /api/habits/logs` — ver
+  `lib/notion/habits.ts` y `lib/habits.ts`.
+
 ## Reglas de negocio para un agente
 
 - **Moneda:** la app está pensada para ARS; multi-moneda existe en el schema
@@ -345,7 +422,7 @@ siguiente todavía (queda para un agente/cron futuro).
   lectura del sistema.
 - **Borrar = archivar/papelera**, nunca borrar categorías/cuentas en uso
   (rompería las relaciones de transacciones históricas) — usar `Archived` en
-  Categories/Accounts o `in_trash` en Transactions/Subscriptions.
+  Categories/Accounts, `Status` en Habits o `in_trash` en Transactions/Subscriptions.
 - **Antes de cobrar un recurrente**, siempre releer la fila (`Status`,
   `NextChargeDate`, `LastChargedDate`) por si ya se registró su pago desde la app
   (u otro agente) entre que se decidió actuar y que se ejecuta la escritura.
