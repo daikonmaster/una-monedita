@@ -5,7 +5,7 @@ import { ensureHabitsDatabases, habitDbs } from "@/lib/notion/habits";
 import { getDatabaseParentPageId } from "@/lib/notion/client";
 import { getNotionCredsFromRequest, notionCookieOptions, NOTION_COOKIE } from "@/lib/auth/session";
 import { reissueWithHabitIds } from "@/lib/auth/reissue";
-import { withNotionErrors } from "@/lib/notion/errors";
+import { withNotionErrors, notionErrorCode } from "@/lib/notion/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,7 @@ export async function POST(request: Request) {
     // Hábitos: mejor esfuerzo, no debe romper el resto del respaldo.
     let cookie: string | null = null;
     let remember = true;
+    let habitsError: { code?: string; message?: string } | undefined;
     try {
       const parent = await getDatabaseParentPageId(creds.dbIds.transactions, creds.token);
       if (parent) {
@@ -38,9 +39,13 @@ export async function POST(request: Request) {
       }
     } catch (err) {
       console.warn("[migrate] habits:", err);
+      habitsError = {
+        code: notionErrorCode(err),
+        message: err instanceof Error ? err.message.slice(0, 300) : undefined,
+      };
     }
 
-    const res = NextResponse.json({ ok: true, added, ...(cookie && remember ? { backup: cookie } : {}) });
+    const res = NextResponse.json({ ok: true, added, ...(habitsError ? { habitsError } : {}), ...(cookie && remember ? { backup: cookie } : {}) });
     if (cookie) {
       res.cookies.set(NOTION_COOKIE, cookie, notionCookieOptions(remember, new URL(request.url).protocol === "https:"));
     }
