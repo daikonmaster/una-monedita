@@ -29,6 +29,8 @@ import {
 import { type TxFilter, EMPTY_TX_FILTER } from "@/lib/tx-filter";
 import { addInterval } from "@/lib/recurrence";
 import { fmt } from "@/lib/format";
+import { toggleDay, monthKey, type HabitDef, type HabitLog } from "@/lib/habits";
+import { saveConnBackup } from "@/lib/conn-backup";
 import {
   closingCutoff,
   carryFor,
@@ -111,7 +113,9 @@ export interface Notice {
 }
 export type DashStyle = "A" | "B" | "C";
 export type AppCurrency = "ARS" | "USD" | "EUR";
-export type Screen = "dashboard" | "movimientos" | "calendario" | "categorias" | "recurrentes" | "ajustes";
+export type Screen = "dashboard" | "movimientos" | "calendario" | "categorias" | "recurrentes" | "habitos" | "ajustes";
+export type { HabitDef, HabitLog };
+export type NewHabitInput = Omit<HabitDef, "id" | "status" | "createdAt" | "order"> & { order?: number | null };
 export type Sim = "normal" | "loading" | "empty" | "error";
 
 interface EntryState {
@@ -200,6 +204,17 @@ interface StoreValue {
   ) => Promise<void>;
   budgets: UIBudget[];
   setBudget: (categoryId: string, limit: number) => Promise<void>;
+  // ---- hábitos ----
+  habits: HabitDef[];
+  habitLogs: HabitLog[];
+  habitsState: "idle" | "loading" | "ready" | "error";
+  loadHabits: () => Promise<void>;
+  // lanza si falla (el editor muestra el motivo)
+  addHabit: (input: NewHabitInput) => Promise<HabitDef>;
+  updateHabit: (id: string, patch: Partial<Omit<HabitDef, "id" | "createdAt">>) => Promise<void>;
+  archiveHabit: (id: string) => Promise<void>;
+  // optimista: tilda/destilda `date` (YYYY-MM-DD) al instante y sincroniza
+  toggleHabit: (id: string, date: string) => void;
   // ---- saldo acumulado ("dinero en mi poder") ----
   initialYear: number;
   // "Disponible hoy": saldo inicial + todo lo fechado hasta hoy. No depende del rango.
@@ -427,6 +442,9 @@ export function StoreProvider({
   );
 
   const [budgets, setBudgets] = useState<UIBudget[]>([]);
+  const [habits, setHabits] = useState<HabitDef[]>([]);
+  const [habitLogs, setHabitLogs] = useState<HabitLog[]>([]);
+  const [habitsState, setHabitsState] = useState<"idle" | "loading" | "ready" | "error">("idle");
 
   const byId = useMemo(
     () => Object.fromEntries(categories.map((c) => [c.id, c])),
@@ -1336,6 +1354,128 @@ export function StoreProvider({
     [apiFetch, subscriptions, byId, upsertTx, removeTx, showNotice, notifyFailure]
   );
 
+  // ---- hábitos ----
+  const fetchHabitData = useCallback(async () => {
+    const [hRes, lRes] = await Promise.all([apiFetch("/api/habits"), apiFetch("/api/habits/logs")]);
+    const notReady = async (r: Response) =>
+      r.status === 409 && (await r.clone().json().catch(() => null))?.code === "habits_not_ready";
+    if ((await notReady(hRes)) || (await notReady(lRes))) return "not_ready" as const;
+    if (!hRes.ok) throw await httpError(hRes);
+    if (!lRes.ok) throw await httpError(lRes);
+    const h: { habits: HabitDef[] } = await hRes.json();
+    const l: { logs: HabitLog[] } = await lRes.json();
+    return { habits: h.habits, logs: l.logs };
+  }, [apiFetch]);
+
+  const loadHabits = useCallback<StoreValue["loadHabits"]>(async () => {
+    setHabitsState("loading");
+    try {
+      let data = await fetchHabitData();
+      if (data === "not_ready") {
+        // conexión vieja sin las bases de Hábitos: se crean una vez y se reintenta
+        const res = await apiFetch("/api/habits/prepare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw httpErrorFrom(res, body);
+        if (typeof body?.backup === "string") saveConnBackup(body.backup);
+        data = await fetchHabitData();
+        if (data === "not_ready") throw new Error("Hábitos no preparados");
+      }
+      setHabits(data.habits);
+      setHabitLogs(data.logs);
+      setHabitsState("ready");
+    } catch (err) {
+      setHabitsState("error");
+      notifyFailure(err, "No se pudieron cargar los hábitos");
+    }
+  }, [apiFetch, fetchHabitData, notifyFailure]);
+
+  useEffect(() => {
+    if (screen === "habitos" && habitsState === "idle") void loadHabits();
+  }, [screen, habitsState, loadHabits]);
+
+  const addHabit = useCallback<StoreValue["addHabit"]>(
+    async (input) => {
+      const res = await apiFetch("/api/habits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      if (!res.ok) throw await httpError(res);
+      const created: HabitDef = await res.json();
+      setHabits((list) => [...list, created]);
+      return created;
+    },
+    [apiFetch]
+  );
+
+  const updateHabit = useCallback<StoreValue["updateHabit"]>(
+    async (id, patch) => {
+      const res = await apiFetch(`/api/habits/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) throw await httpError(res);
+      const updated: HabitDef = await res.json();
+      setHabits((list) => list.map((h) => (h.id === id ? updated : h)));
+    },
+    [apiFetch]
+  );
+
+  const archiveHabit = useCallback<StoreValue["archiveHabit"]>(
+    (id) => updateHabit(id, { status: "Archivado" }),
+    [updateHabit]
+  );
+
+  const toggleHabit = useCallback<StoreValue["toggleHabit"]>(
+    (id, date) => {
+      const habit = habits.find((h) => h.id === id);
+      if (!habit) return;
+      const month = monthKey(date);
+      const day = Number(date.slice(8, 10));
+      const existing = habitLogs.find((l) => l.habitId === id && l.month === month);
+      const wasDone = !!existing?.days.includes(day);
+      const done = !wasDone;
+      const prevLog = existing ?? null;
+      const tempId = "tmp-" + newTempId();
+      // estado local inmediato (log temporal si el mes todavía no tenía página)
+      setHabitLogs((list) => {
+        const cur = list.find((l) => l.habitId === id && l.month === month);
+        if (cur) return list.map((l) => (l === cur ? { ...l, days: toggleDay(l.days, day, done) } : l));
+        return [...list, { id: tempId, habitId: id, month, days: toggleDay([], day, done) }];
+      });
+      const revert = () =>
+        setHabitLogs((list) => {
+          const rest = list.filter((l) => !(l.habitId === id && l.month === month));
+          return prevLog ? [...rest, prevLog] : rest;
+        });
+
+      void apiFetch(`/api/habits/${id}/toggle`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, done, name: habit.name }),
+      })
+        .then(async (res) => {
+          if (!res.ok) throw await httpError(res);
+          const log: HabitLog = await res.json();
+          setHabitLogs((list) => {
+            const rest = list.filter((l) => !(l.habitId === id && l.month === month));
+            // id "" = no había nada guardado (destildar sin página): no queda log vacío
+            return log.id ? [...rest, log] : rest;
+          });
+        })
+        .catch((err) => {
+          revert();
+          notifyFailure(err, "No se pudo guardar el tilde");
+        });
+    },
+    [apiFetch, habits, habitLogs, notifyFailure]
+  );
+
   const value: StoreValue = {
     categories,
     byId,
@@ -1392,6 +1532,14 @@ export function StoreProvider({
     confirmSubscription,
     budgets,
     setBudget,
+    habits,
+    habitLogs,
+    habitsState,
+    loadHabits,
+    addHabit,
+    updateHabit,
+    archiveHabit,
+    toggleHabit,
     initialYear,
     available,
     setAvailableToday,

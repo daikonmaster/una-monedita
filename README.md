@@ -112,7 +112,7 @@ Cada cambio llega a todos los forks, así que:
 
 ## Pantallas y funcionalidades
 
-SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 pestañas. Desktop (>760px): sidebar con las 6 pantallas y los botones **Agregar gasto / ingreso** (atajos `g` / `i`).
+SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 pestañas (Resumen, Movimientos, Calendario, Hábitos, Ajustes); **Fijos** se abre desde una tarjeta en Resumen (con el contador del mes) y vuelve con ‹. Desktop (>760px): sidebar con 6 pantallas (Resumen, Movimientos, Calendario, Fijos, Hábitos, Ajustes) y los botones **Agregar gasto / ingreso** (atajos `g` / `i`). **Categorías** cuelga de Ajustes en móvil y en desktop.
 
 | Pantalla | Qué hace |
 |----------|----------|
@@ -121,6 +121,7 @@ SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 p
 | **Calendario** | Grilla mensual con totales por día, detalle del día, balance del mes y saldo al cierre |
 | **Fijos** | Gastos e ingresos recurrentes, con ✓ para registrar cada pago y contador mensual |
 | **Categorías** | CRUD, tienda de iconos y colores, presupuesto mensual por categoría de gasto |
+| **Hábitos** | Pestaña de hábitos y tareas (la pantalla se completa en las siguientes tareas de la rama) |
 | **Ajustes** | Moneda, saldo, tema, estilo del resumen, Notion y mantenimiento |
 
 ### Resumen
