@@ -2,7 +2,7 @@ import { getNotionClient, queryDatabase, ensureDatabaseProps, createDatabase, li
 import type { NotionCreds } from "@/lib/auth/session";
 import { HabitSchema, HabitLogSchema } from "./schemas";
 import { getTitle, getSelect, getNumber, getRichText, getDate, getRelationId } from "./helpers";
-import { parseDays, serializeDays, planDayWrite, monthKey } from "@/lib/habits";
+import { parseDays, serializeDays, planDayWrite, monthKey, MAX_TARGET } from "@/lib/habits";
 import type { HabitDef, HabitLog, HabitKind, HabitFreq, HabitStatus } from "@/lib/habits";
 import type { PageObjectResponse } from "@notionhq/client/build/src/api-endpoints";
 
@@ -112,17 +112,40 @@ function isPage(p: Record<string, unknown>): p is Record<string, unknown> & Page
   return p.object === "page" && "properties" in p;
 }
 
+const KIND_VALUES: readonly string[] = ["Hábito", "Tarea"];
+const FREQ_VALUES: readonly string[] = ["Diaria", "Semanal", "Mensual", "Anual", "Una vez"];
+
+// Tolerante a valores editados a mano en Notion: un select desconocido o un Target
+// fuera de rango no debe tumbar todo el listado, se corrige y se avisa.
 function pageToHabit(page: PageObjectResponse): HabitDef {
   const p = page.properties;
+  const rawKind = getSelect(p["Kind"]);
+  const rawFreq = getSelect(p["Frequency"]);
+  const rawStatus = getSelect(p["Status"]);
+  const rawTarget = getNumber(p["Target"]);
+
+  const kind: HabitKind = rawKind && KIND_VALUES.includes(rawKind) ? (rawKind as HabitKind) : "Hábito";
+  const defaultFreq: HabitFreq = kind === "Tarea" ? "Una vez" : "Diaria";
+  const frequency: HabitFreq = rawFreq && FREQ_VALUES.includes(rawFreq) ? (rawFreq as HabitFreq) : defaultFreq;
+  const status: HabitStatus = rawStatus === "Archivado" ? "Archivado" : "Activo";
+  const target = Math.min(MAX_TARGET[frequency], Math.max(1, Math.floor(rawTarget ?? 1) || 1));
+
+  const fixed =
+    (rawKind != null && rawKind !== kind) ||
+    (rawFreq != null && rawFreq !== frequency) ||
+    (rawStatus != null && rawStatus !== status) ||
+    (rawTarget != null && rawTarget !== target);
+  if (fixed) console.warn(`habits: valores inválidos en la página ${page.id}; se usaron valores por defecto`);
+
   return HabitSchema.parse({
     id: page.id,
     name: getTitle(p["Name"]),
-    kind: getSelect(p["Kind"]) ?? "Hábito",
-    frequency: getSelect(p["Frequency"]) ?? "Diaria",
-    target: getNumber(p["Target"]) ?? 1,
+    kind,
+    frequency,
+    target,
     date: getDate(p["Date"]),
     icon: getRichText(p["Icon"]),
-    status: getSelect(p["Status"]) ?? "Activo",
+    status,
     order: getNumber(p["Order"]),
     createdAt: page.created_time.slice(0, 10),
   });
