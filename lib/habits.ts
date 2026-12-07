@@ -421,3 +421,10 @@ export function applyServerLog(logs: HabitLog[], habitId: string, month: string,
   const rest = logs.filter((l) => !(l.habitId === habitId && l.month === month));
   return server.id ? [...rest, server] : rest;
 }
+
+// Un tilde falló: si todavía hay otros pendientes del mismo hábito+mes, no se toca
+// nada (el siguiente, absoluto, lo reemplaza); si es el último, el día vuelve a
+// lo confirmado por el servidor. null = dejar el estado local como está.
+export function resolveFailedToggle(confirmed: boolean, isLast: boolean): boolean | null {
+  return isLast ? confirmed : null;
+}

@@ -29,7 +29,7 @@ import {
 import { type TxFilter, EMPTY_TX_FILTER } from "@/lib/tx-filter";
 import { addInterval } from "@/lib/recurrence";
 import { fmt } from "@/lib/format";
-import { setLocalDay, applyServerLog, monthKey, type HabitDef, type HabitLog } from "@/lib/habits";
+import { setLocalDay, applyServerLog, resolveFailedToggle, monthKey, type HabitDef, type HabitLog } from "@/lib/habits";
 import { saveConnBackup } from "@/lib/conn-backup";
 import {
   closingCutoff,
@@ -1437,6 +1437,8 @@ export function StoreProvider({
   habitLogsRef.current = habitLogs;
   const toggleQueue = useRef(new Map<string, Promise<void>>());
   const togglePending = useRef(new Map<string, number>());
+  // por hábito+mes: estado de cada día confirmado por el servidor (para revertir bien)
+  const toggleConfirmed = useRef(new Map<string, Map<number, boolean>>());
 
   const toggleHabit = useCallback<StoreValue["toggleHabit"]>(
     (id, date) => {
@@ -1447,6 +1449,9 @@ export function StoreProvider({
       const key = `${id}:${month}`;
       const wasDone = !!habitLogsRef.current.find((l) => l.habitId === id && l.month === month)?.days.includes(day);
       const done = !wasDone;
+      let confirmed = toggleConfirmed.current.get(key);
+      if (!confirmed) toggleConfirmed.current.set(key, (confirmed = new Map()));
+      if (!confirmed.has(day)) confirmed.set(day, wasDone);
       const apply = (d: boolean) => {
         const next = setLocalDay(habitLogsRef.current, id, month, day, d, "tmp-" + newTempId());
         habitLogsRef.current = next;
@@ -1472,19 +1477,22 @@ export function StoreProvider({
         const left = (togglePending.current.get(key) ?? 1) - 1;
         if (left > 0) togglePending.current.set(key, left);
         else togglePending.current.delete(key);
+        if (!failure && server) toggleConfirmed.current.get(key)?.set(day, server.days.includes(day));
         if (failure) {
-          apply(wasDone); // revierte solo este día, no los tildes posteriores
+          // solo el último fallo revierte (a lo confirmado); los anteriores los pisa el siguiente
+          const back = resolveFailedToggle(toggleConfirmed.current.get(key)?.get(day) ?? wasDone, left === 0);
+          if (back !== null) apply(back);
           notifyFailure(failure, "No se pudo guardar el tilde");
-        } else if (server) {
-          const next = applyServerLog(habitLogsRef.current, id, month, server, left === 0);
+        } else if (server) {          const next = applyServerLog(habitLogsRef.current, id, month, server, left === 0);
           habitLogsRef.current = next;
           setHabitLogs(next);
         }
+        if (left === 0) toggleConfirmed.current.delete(key);
       };
       const prev = toggleQueue.current.get(key) ?? Promise.resolve();
       const chained = prev.then(run);
       toggleQueue.current.set(key, chained);
-      void chained.finally(() => {
+      void chained.catch(() => {}).finally(() => {
         if (toggleQueue.current.get(key) === chained) toggleQueue.current.delete(key);
       });
     },

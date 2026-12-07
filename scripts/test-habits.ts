@@ -4,7 +4,7 @@
 
 import {
   parseDays, serializeDays, toggleDay, monthKey, doneDates, periodBounds, countInPeriod, isDone, doneOn,
-  isVisibleToday, planDayWrite, setLocalDay, applyServerLog, streak, bestStreak, statsFor, pointEvents, pointsIn, levelFor, achievements, LEVEL_SIZE, MAX_TARGET,
+  isVisibleToday, planDayWrite, setLocalDay, applyServerLog, resolveFailedToggle, streak, bestStreak, statsFor, pointEvents, pointsIn, levelFor, achievements, LEVEL_SIZE, MAX_TARGET,
   type HabitDef, type HabitLog,
 } from "../lib/habits";
 
@@ -215,6 +215,16 @@ eq("diaria", periodBounds("Diaria", "2026-12-07"), { start: "2026-12-07", end: "
   eq("respuesta última reemplaza", applyServerLog(l2, "h", m, srv, true), [srv]);
   eq("id vacío quita el log", applyServerLog(l1, "h", m, { id: "", habitId: "h", month: m, days: [] }, true), []);
   eq("applyServerLog respeta otros meses", applyServerLog([{ id: "o", habitId: "h", month: "2026-11-01", days: [1] }], "h", m, srv, true).length, 2);
+
+  // doble fallo del mismo día (tap1 tilda, tap2 destilda, ambos fallan, servidor sin tilde)
+  eq("fallo no-último no toca nada", resolveFailedToggle(false, false), null);
+  let sim = setLocalDay(setLocalDay([], "h", m, 5, true, "tmp-1"), "h", m, 5, false, "tmp-2");
+  const back1 = resolveFailedToggle(false, false);
+  if (back1 !== null) sim = setLocalDay(sim, "h", m, 5, back1, "t");
+  const back2 = resolveFailedToggle(false, true);
+  if (back2 !== null) sim = setLocalDay(sim, "h", m, 5, back2, "t");
+  eq("doble fallo termina destildado como el servidor", sim.find((l) => l.habitId === "h")?.days.includes(5) ?? false, false);
+  eq("último fallo vuelve a lo confirmado (true)", resolveFailedToggle(true, true), true);
 
   // statsFor: createdAt UTC un día después del primer tilde
   const late = mk({ id: "late", createdAt: "2026-12-08" });
