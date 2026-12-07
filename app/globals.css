@@ -801,6 +801,16 @@ body {
   gap: 10px;
 }
 
+/* grilla de logros de Hábitos: 2 columnas en móvil, 3 en desktop */
+.habit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.desktop .habit-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 /* ==========================================================================
    Modales
    ========================================================================== */

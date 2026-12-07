@@ -121,7 +121,7 @@ SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 p
 | **Calendario** | Grilla mensual con totales por día, detalle del día, balance del mes y saldo al cierre |
 | **Fijos** | Gastos e ingresos recurrentes, con ✓ para registrar cada pago y contador mensual |
 | **Categorías** | CRUD, tienda de iconos y colores, presupuesto mensual por categoría de gasto |
-| **Hábitos** | Pestaña de hábitos y tareas (la pantalla se completa en las siguientes tareas de la rama) |
+| **Hábitos** | Hábitos y tareas con tilde diario, puntos y nivel, estadísticas por semana/mes/año y logros |
 | **Ajustes** | Moneda, saldo, tema, estilo del resumen, Notion y mantenimiento |
 
 ### Resumen
@@ -142,6 +142,14 @@ SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 p
 ### Fijos
 
 Lista de gastos e ingresos fijos (alquiler, suscripciones, sueldo). Cada fila dice, **para el mes en curso**: "Vence 26 oct", "Pendiente · vence hoy", "Pendiente · venció 26 sep" o "Pagado 28 sep". El **✓** abre el mismo modal de "Agregar gasto", precargado, y al confirmar crea el movimiento y avanza el próximo vencimiento. El contador **N/M pagados** se calcula contra el mes calendario: al cambiar de mes vuelve a 0 solo (los fijos que no le tocan al mes, como un anual, no cuentan).
+
+### Hábitos
+
+- **Hoy:** dos listas, "Hábitos" y "Tareas de hoy". Cada fila muestra el icono, la frecuencia, el progreso del período ("2/3 esta semana"), la racha 🔥 y un tilde de 44 px; las que ya cumplieron su meta bajan al final. El tilde es instantáneo (optimista) y se guarda en Notion (`HabitLogs`, una página por hábito y mes); tocar el nombre abre el editor. **+ Nuevo** crea uno.
+- **Puntos:** hábito tildado +10, tarea hecha +5, y bonus al cumplir la meta del período (semanal +20, mensual +50, anual +200). Cada 250 puntos subís un nivel; la tarjeta muestra el total, el avance al siguiente y lo sumado esta semana. Archivar un hábito conserva su historial y sus puntos.
+- **Estadísticas:** selector Semana / Mes / Año con ‹ › (propios de esta pantalla, no tocan el período del Resumen), total de tildes y, por hábito, hechos/esperados con barra.
+- **Logros:** grilla de insignias; las logradas van invertidas y las pendientes en trama con su avance.
+- **Editor:** Tipo (Hábito / Tarea), nombre, icono, frecuencia (Hábito: Diaria, Semanal, Mensual, Anual; Tarea: Una vez, Diaria), "Veces por semana/mes/año" (1–7 / 1–31 / 1–366) y fecha para las tareas de una vez. Archivar pide confirmación.
 
 ### Ajustes
 
@@ -319,7 +327,8 @@ components/app/
   balance.tsx           # PeriodSummary, Monedero, BalanceCard, hoja "Tu saldo"
   ui.tsx                # SegmentedControl, RangeNav, CenterBalance, BudgetAmount/BudgetBar, Toast, StateView
   Donut.tsx  Coin.tsx  Icon.tsx  Sheet.tsx  useElementSize.ts
-  modal-*.tsx           # nuevo movimiento, tienda de iconos, fijo, rango, filtros
+  screen-habitos.tsx    # Hábitos: Hoy, Puntos, Estadísticas, Logros
+  modal-*.tsx           # nuevo movimiento, tienda de iconos, fijo, hábito, rango, filtros
 
 lib/
   auth/                 # session.ts (cookie cifrada), csrf.ts, rate-limit.ts

@@ -42,6 +42,8 @@ import {
   Circle, CalendarDays, Database, EyeOff,
   // recurrentes
   Repeat, CalendarClock, BellRing, PauseCircle, PlayCircle, ListChecks,
+  // hábitos
+  Trophy, Target, SquareCheck, Award, Archive,
   // filtros
   SlidersHorizontal,
   type LucideIcon,
@@ -75,6 +77,8 @@ export const ICONS: Record<string, LucideIcon> = {
   PenLine, Shapes, Moon, CloudOff, CircleDollarSign, List, Settings, LogOut, Search,
   Circle, CalendarDays, Database, EyeOff,
   Repeat, CalendarClock, BellRing, PauseCircle, PlayCircle, ListChecks,
+  // hábitos
+  Trophy, Target, SquareCheck, Award, Archive,
   // filtros
   SlidersHorizontal,
 };

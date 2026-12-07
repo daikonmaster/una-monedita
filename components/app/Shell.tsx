@@ -66,7 +66,12 @@ function ScreenBody({ screen }: { screen: Screen }) {
     case "categorias":
       return <Categorias />;
     case "habitos":
-      return <HabitosScreen />;
+      // la pantalla no trae scroll propio: en desktop lo da el contenedor del Shell
+      return (
+        <div className="app-scroll" style={{ height: "100%", overflowY: "auto", padding: "8px 16px 24px" }}>
+          <HabitosScreen />
+        </div>
+      );
     case "ajustes":
       return <Ajustes />;
   }
