@@ -4,7 +4,7 @@
 
 import {
   parseDays, serializeDays, toggleDay, monthKey, doneDates, periodBounds, countInPeriod, isDone, doneOn,
-  isVisibleToday, planDayWrite, streak, bestStreak, statsFor, pointEvents, pointsIn, levelFor, achievements, LEVEL_SIZE, MAX_TARGET,
+  isVisibleToday, planDayWrite, setLocalDay, applyServerLog, streak, bestStreak, statsFor, pointEvents, pointsIn, levelFor, achievements, LEVEL_SIZE, MAX_TARGET,
   type HabitDef, type HabitLog,
 } from "../lib/habits";
 
@@ -200,6 +200,21 @@ eq("diaria", periodBounds("Diaria", "2026-12-07"), { start: "2026-12-07", end: "
   eq("tick sin páginas: merged", t3.merged, [4]);
   eq("untick sin páginas", planDayWrite([], 4, false), { writes: [], merged: [] });
   eq("untick ausente: sin escrituras", planDayWrite(dup, 9, false).writes, []);
+
+  // estado optimista: setLocalDay / applyServerLog
+  const m = "2026-12-01";
+  const l1 = setLocalDay([], "h", m, 5, true, "tmp-a");
+  eq("setLocalDay crea log temporal", l1, [{ id: "tmp-a", habitId: "h", month: m, days: [5] }]);
+  const l2 = setLocalDay(l1, "h", m, 6, true, "tmp-b");
+  eq("setLocalDay agrega día al log existente", l2[0].days, [5, 6]);
+  eq("revertir solo un día conserva el otro", setLocalDay(l2, "h", m, 5, false, "x")[0].days, [6]);
+  eq("temporal vacío se quita", setLocalDay(l1, "h", m, 5, false, "x"), []);
+  eq("destildar sin log no crea nada", setLocalDay([], "h", m, 5, false, "x"), []);
+  const srv = { id: "real", habitId: "h", month: m, days: [5] };
+  eq("respuesta no-última no pisa lo local", applyServerLog(l2, "h", m, srv, false), l2);
+  eq("respuesta última reemplaza", applyServerLog(l2, "h", m, srv, true), [srv]);
+  eq("id vacío quita el log", applyServerLog(l1, "h", m, { id: "", habitId: "h", month: m, days: [] }, true), []);
+  eq("applyServerLog respeta otros meses", applyServerLog([{ id: "o", habitId: "h", month: "2026-11-01", days: [1] }], "h", m, srv, true).length, 2);
 
   // statsFor: createdAt UTC un día después del primer tilde
   const late = mk({ id: "late", createdAt: "2026-12-08" });

@@ -29,7 +29,7 @@ import {
 import { type TxFilter, EMPTY_TX_FILTER } from "@/lib/tx-filter";
 import { addInterval } from "@/lib/recurrence";
 import { fmt } from "@/lib/format";
-import { toggleDay, monthKey, type HabitDef, type HabitLog } from "@/lib/habits";
+import { setLocalDay, applyServerLog, monthKey, type HabitDef, type HabitLog } from "@/lib/habits";
 import { saveConnBackup } from "@/lib/conn-backup";
 import {
   closingCutoff,
@@ -1431,49 +1431,64 @@ export function StoreProvider({
     [updateHabit]
   );
 
+  // Los tildes del mismo hábito+mes escriben la misma página de Notion: se
+  // encadenan (nunca dos en vuelo) y solo el último aplica la respuesta del servidor.
+  const habitLogsRef = useRef<HabitLog[]>([]);
+  habitLogsRef.current = habitLogs;
+  const toggleQueue = useRef(new Map<string, Promise<void>>());
+  const togglePending = useRef(new Map<string, number>());
+
   const toggleHabit = useCallback<StoreValue["toggleHabit"]>(
     (id, date) => {
       const habit = habits.find((h) => h.id === id);
       if (!habit) return;
       const month = monthKey(date);
       const day = Number(date.slice(8, 10));
-      const existing = habitLogs.find((l) => l.habitId === id && l.month === month);
-      const wasDone = !!existing?.days.includes(day);
+      const key = `${id}:${month}`;
+      const wasDone = !!habitLogsRef.current.find((l) => l.habitId === id && l.month === month)?.days.includes(day);
       const done = !wasDone;
-      const prevLog = existing ?? null;
-      const tempId = "tmp-" + newTempId();
-      // estado local inmediato (log temporal si el mes todavía no tenía página)
-      setHabitLogs((list) => {
-        const cur = list.find((l) => l.habitId === id && l.month === month);
-        if (cur) return list.map((l) => (l === cur ? { ...l, days: toggleDay(l.days, day, done) } : l));
-        return [...list, { id: tempId, habitId: id, month, days: toggleDay([], day, done) }];
-      });
-      const revert = () =>
-        setHabitLogs((list) => {
-          const rest = list.filter((l) => !(l.habitId === id && l.month === month));
-          return prevLog ? [...rest, prevLog] : rest;
-        });
+      const apply = (d: boolean) => {
+        const next = setLocalDay(habitLogsRef.current, id, month, day, d, "tmp-" + newTempId());
+        habitLogsRef.current = next;
+        setHabitLogs(next);
+      };
+      apply(done);
+      togglePending.current.set(key, (togglePending.current.get(key) ?? 0) + 1);
 
-      void apiFetch(`/api/habits/${id}/toggle`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, done, name: habit.name }),
-      })
-        .then(async (res) => {
-          if (!res.ok) throw await httpError(res);
-          const log: HabitLog = await res.json();
-          setHabitLogs((list) => {
-            const rest = list.filter((l) => !(l.habitId === id && l.month === month));
-            // id "" = no había nada guardado (destildar sin página): no queda log vacío
-            return log.id ? [...rest, log] : rest;
+      const run = async () => {
+        let failure: unknown = null;
+        let server: HabitLog | null = null;
+        try {
+          const res = await apiFetch(`/api/habits/${id}/toggle`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ date, done, name: habit.name }),
           });
-        })
-        .catch((err) => {
-          revert();
-          notifyFailure(err, "No se pudo guardar el tilde");
-        });
+          if (!res.ok) throw await httpError(res);
+          server = await res.json();
+        } catch (err) {
+          failure = err;
+        }
+        const left = (togglePending.current.get(key) ?? 1) - 1;
+        if (left > 0) togglePending.current.set(key, left);
+        else togglePending.current.delete(key);
+        if (failure) {
+          apply(wasDone); // revierte solo este día, no los tildes posteriores
+          notifyFailure(failure, "No se pudo guardar el tilde");
+        } else if (server) {
+          const next = applyServerLog(habitLogsRef.current, id, month, server, left === 0);
+          habitLogsRef.current = next;
+          setHabitLogs(next);
+        }
+      };
+      const prev = toggleQueue.current.get(key) ?? Promise.resolve();
+      const chained = prev.then(run);
+      toggleQueue.current.set(key, chained);
+      void chained.finally(() => {
+        if (toggleQueue.current.get(key) === chained) toggleQueue.current.delete(key);
+      });
     },
-    [apiFetch, habits, habitLogs, notifyFailure]
+    [apiFetch, habits, notifyFailure]
   );
 
   const value: StoreValue = {

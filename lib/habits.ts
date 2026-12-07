@@ -400,3 +400,24 @@ export function achievements(habits: HabitDef[], logs: HabitLog[], today: string
     mk("annual", "Meta anual", "Cumplí la meta de un hábito anual", annualBest),
   ];
 }
+
+// ---- estado optimista del store (puras, para poder testearlas) ----
+
+// Pone `day` en `done` en el log del hábito+mes; si no hay log crea uno con `tempId`.
+// Un log temporal ("tmp-") que queda sin días se quita.
+export function setLocalDay(logs: HabitLog[], habitId: string, month: string, day: number, done: boolean, tempId: string): HabitLog[] {
+  const cur = logs.find((l) => l.habitId === habitId && l.month === month);
+  if (!cur) return done ? [...logs, { id: tempId, habitId, month, days: [day] }] : logs;
+  const days = toggleDay(cur.days, day, done);
+  if (days.length === 0 && cur.id.startsWith("tmp-")) return logs.filter((l) => l !== cur);
+  return logs.map((l) => (l === cur ? { ...l, days } : l));
+}
+
+// Respuesta del servidor para hábito+mes. Solo se aplica si no quedan tildes
+// pendientes del mismo hábito+mes (`isLast`); si no, manda el estado local.
+// id "" = el servidor no tiene nada guardado: no queda un log vacío.
+export function applyServerLog(logs: HabitLog[], habitId: string, month: string, server: HabitLog, isLast: boolean): HabitLog[] {
+  if (!isLast) return logs;
+  const rest = logs.filter((l) => !(l.habitId === habitId && l.month === month));
+  return server.id ? [...rest, server] : rest;
+}
