@@ -189,13 +189,20 @@ function toDashedUuid(id: string): string {
   return m ? m.slice(1).join("-") : t;
 }
 
+export const HABIT_ID_PLACEHOLDER = "(se crea al abrir Hábitos)";
+
 // Pura: devuelve la guía con los IDs de ejemplo cambiados por los de la conexión.
-// Un ID vacío de la conexión se deja como está (no se reemplaza ese).
+// Un ID vacío de la conexión se deja como está (no se reemplaza ese), salvo los de
+// Hábitos, que pasan a un marcador para no publicar IDs de ejemplo.
 export function personalizeGuide(markdown: string, dbIds: NotionCreds["dbIds"]): string {
   let out = markdown;
   for (const key of Object.keys(GUIDE_EXAMPLE_DB_IDS) as Array<keyof NotionCreds["dbIds"]>) {
     const target = toDashedUuid(dbIds[key] ?? "");
-    if (!target) continue;
+    if (!target) {
+      // Las bases de Hábitos pueden no existir todavía: no se publican IDs falsos.
+      if (key === "habits" || key === "habitLogs") out = out.replaceAll(GUIDE_EXAMPLE_DB_IDS[key], HABIT_ID_PLACEHOLDER);
+      continue;
+    }
     out = out.replaceAll(GUIDE_EXAMPLE_DB_IDS[key], target);
   }
   return out;

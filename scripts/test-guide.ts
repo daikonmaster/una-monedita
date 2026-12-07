@@ -5,7 +5,7 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { GUIDE_EXAMPLE_DB_IDS, personalizeGuide } from "../lib/notion/markdown-blocks";
+import { GUIDE_EXAMPLE_DB_IDS, HABIT_ID_PLACEHOLDER, personalizeGuide } from "../lib/notion/markdown-blocks";
 
 let passed = 0;
 const failures: string[] = [];
@@ -81,6 +81,15 @@ eq("ID vacio: se conserva el original de accounts", count(partial, GUIDE_EXAMPLE
 eq("ID vacio: los demas si se reemplazan", count(partial, expected.transactions), originalCounts[keys.indexOf("transactions")]);
 const blank = personalizeGuide(md, { ...fake, accounts: "   " });
 eq("ID solo espacios: tampoco se reemplaza", count(blank, GUIDE_EXAMPLE_DB_IDS.accounts), originalCounts[keys.indexOf("accounts")]);
+
+// ---- sin IDs de hábitos: marcador en vez de IDs de ejemplo ----
+const noHabits = personalizeGuide(md, { ...fake, habits: "", habitLogs: "" });
+const hi = keys.indexOf("habits");
+const li = keys.indexOf("habitLogs");
+eq("sin habits: no queda el ID de ejemplo", count(noHabits, GUIDE_EXAMPLE_DB_IDS.habits), 0);
+eq("sin habitLogs: no queda el ID de ejemplo", count(noHabits, GUIDE_EXAMPLE_DB_IDS.habitLogs), 0);
+eq("sin habits: aparece el marcador", count(noHabits, HABIT_ID_PLACEHOLDER), originalCounts[hi] + originalCounts[li]);
+eq("sin habits: las demas bases si se reemplazan", count(noHabits, expected.transactions), originalCounts[keys.indexOf("transactions")]);
 
 console.log(`test-guide: ${passed} ok, ${failures.length} fallos`);
 if (failures.length) {

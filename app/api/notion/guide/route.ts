@@ -4,6 +4,7 @@ import path from "node:path";
 import { getNotionCredsFromRequest } from "@/lib/auth/session";
 import { getDatabaseParentPageId } from "@/lib/notion/client";
 import { personalizeGuide, publishMarkdownPage } from "@/lib/notion/markdown-blocks";
+import { ensureHabitsDatabases, habitDbs } from "@/lib/notion/habits";
 import { isNotionUnauthorized, notionErrorResponse } from "@/lib/notion/errors";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,19 @@ export async function POST(request: Request) {
   }
 
   // La guía trae los IDs del Notion original: se cambian por los de esta conexión.
-  markdown = personalizeGuide(markdown, creds.dbIds);
+  // Si la conexión todavía no tiene las bases de Hábitos, se intenta crearlas (o
+  // encontrarlas) solo para personalizar la guía; no se re-emite la cookie acá.
+  // Si falla, personalizeGuide deja un marcador en vez de los IDs de ejemplo.
+  let dbIds = creds.dbIds;
+  if (!habitDbs(creds)) {
+    try {
+      const h = await ensureHabitsDatabases(parentId, creds.token);
+      dbIds = { ...dbIds, habits: h.habits, habitLogs: h.habitLogs };
+    } catch (err) {
+      console.warn("guide: no se pudieron resolver las bases de Hábitos", err);
+    }
+  }
+  markdown = personalizeGuide(markdown, dbIds);
 
   try {
     const result = await publishMarkdownPage(creds.token, parentId, PAGE_TITLE, "📖", markdown);
