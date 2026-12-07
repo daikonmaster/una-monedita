@@ -29,7 +29,7 @@ import {
 import { type TxFilter, EMPTY_TX_FILTER } from "@/lib/tx-filter";
 import { addInterval } from "@/lib/recurrence";
 import { fmt } from "@/lib/format";
-import { setLocalDay, applyServerLog, resolveFailedToggle, monthKey, type HabitDef, type HabitLog } from "@/lib/habits";
+import { setLocalDay, applyServerLog, revertToConfirmed, monthKey, type HabitDef, type HabitLog } from "@/lib/habits";
 import { saveConnBackup } from "@/lib/conn-backup";
 import {
   closingCutoff,
@@ -1479,11 +1479,16 @@ export function StoreProvider({
         else togglePending.current.delete(key);
         if (!failure && server) toggleConfirmed.current.get(key)?.set(day, server.days.includes(day));
         if (failure) {
-          // solo el último fallo revierte (a lo confirmado); los anteriores los pisa el siguiente
-          const back = resolveFailedToggle(toggleConfirmed.current.get(key)?.get(day) ?? wasDone, left === 0);
-          if (back !== null) apply(back);
+          // solo el último fallo revierte (todos los días tocados, a lo confirmado);
+          // los anteriores los pisa el siguiente tilde
+          if (left === 0) {
+            const next = revertToConfirmed(habitLogsRef.current, id, month, toggleConfirmed.current.get(key) ?? new Map(), "tmp-" + newTempId());
+            habitLogsRef.current = next;
+            setHabitLogs(next);
+          }
           notifyFailure(failure, "No se pudo guardar el tilde");
-        } else if (server) {          const next = applyServerLog(habitLogsRef.current, id, month, server, left === 0);
+        } else if (server) {
+          const next = applyServerLog(habitLogsRef.current, id, month, server, left === 0);
           habitLogsRef.current = next;
           setHabitLogs(next);
         }

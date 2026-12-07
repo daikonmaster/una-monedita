@@ -422,9 +422,10 @@ export function applyServerLog(logs: HabitLog[], habitId: string, month: string,
   return server.id ? [...rest, server] : rest;
 }
 
-// Un tilde falló: si todavía hay otros pendientes del mismo hábito+mes, no se toca
-// nada (el siguiente, absoluto, lo reemplaza); si es el último, el día vuelve a
-// lo confirmado por el servidor. null = dejar el estado local como está.
-export function resolveFailedToggle(confirmed: boolean, isLast: boolean): boolean | null {
-  return isLast ? confirmed : null;
+// Falló el último tilde pendiente de un hábito+mes: cada día tocado vuelve a lo
+// confirmado por el servidor (los que se confirmaron antes ya traen su resultado).
+export function revertToConfirmed(logs: HabitLog[], habitId: string, month: string, confirmed: Map<number, boolean>, tempId: string): HabitLog[] {
+  let out = logs;
+  for (const [d, c] of confirmed) out = setLocalDay(out, habitId, month, d, c, tempId);
+  return out;
 }
