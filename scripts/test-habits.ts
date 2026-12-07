@@ -81,6 +81,7 @@ eq("diaria", periodBounds("Diaria", "2026-12-07"), { start: "2026-12-07", end: "
   check("una vez hecha en su fecha ya no", !isVisibleToday(t, [log("t", "2026-12-01", [3])], "2026-12-07"));
   check("una vez hecha hoy visible", isVisibleToday(t, [log("t", "2026-12-01", [7])], "2026-12-07"));
   check("una vez de hoy visible", isVisibleToday(mk({ ...t, date: "2026-12-07" }), [], "2026-12-07"));
+  check("una vez de hoy tildada otro día sigue visible", isVisibleToday(mk({ ...t, date: "2026-12-07" }), [log("t", "2026-12-01", [6])], "2026-12-07"));
   check("una vez futura oculta", !isVisibleToday(mk({ ...t, date: "2026-12-09" }), [], "2026-12-07"));
 }
 
@@ -95,6 +96,7 @@ eq("diaria", periodBounds("Diaria", "2026-12-07"), { start: "2026-12-07", end: "
   eq("racha sin ticks", streak(h, [], "2026-12-07"), 0);
   eq("tarea racha 0", streak(mk({ id: "s", kind: "Tarea" }), L([5, 6, 7]), "2026-12-07"), 0);
   eq("racha cruza meses", streak(h, [log("s", "2026-11-01", [29, 30]), log("s", "2026-12-01", [1, 2])], "2026-12-02"), 4);
+  eq("racha cruza año", streak(h, [log("s", "2026-12-01", [30, 31]), log("s", "2027-01-01", [1])], "2027-01-01"), 3);
   eq("bestStreak", bestStreak(h, L([1, 2, 3, 5, 6]), "2026-12-07"), 3);
   const w = mk({ id: "s", frequency: "Semanal", target: 2 });
   // semanas: 16-22 nov (2), 23-29 nov (2), 30 nov-6 dic (1, no cumple); hoy 7 dic
@@ -114,6 +116,7 @@ eq("diaria", periodBounds("Diaria", "2026-12-07"), { start: "2026-12-07", end: "
   const t = mk({ id: "t", kind: "Tarea", frequency: "Una vez", date: "2026-12-01" });
   eq("tarea 5", pointsIn(pointEvents([t], [log("t", "2026-12-01", [1])])), 5);
   eq("mensual bonus 50", pointsIn(pointEvents([mk({ id: "m", frequency: "Mensual", target: 2 })], [log("m", "2026-12-01", [1, 2, 3])])), 30 + 50);
+  eq("anual bonus 200", pointEvents([mk({ id: "y", frequency: "Anual", target: 2 })], [log("y", "2026-03-01", [1]), log("y", "2026-09-01", [2])]).filter(e => e.reason === "bonus"), [{ date: "2026-09-02", habitId: "y", points: 200, reason: "bonus" }]);
   eq("diaria sin bonus", pointsIn(pointEvents([mk({ id: "d" })], [log("d", "2026-12-01", [1, 2])])), 20);
   const arch = mk({ id: "ar", status: "Archivado" });
   eq("archivado conserva puntos", pointsIn(pointEvents([arch], [log("ar", "2026-12-01", [1, 2])])), 20);

@@ -163,6 +163,7 @@ export function isVisibleToday(h: HabitDef, logs: HabitLog[], today: string): bo
   if (h.status === "Archivado") return false;
   if (h.kind === "Hábito") return true;
   if (h.frequency !== "Una vez") return true;
+  if (h.date === today) return true;
   const dates = doneDates(h.id, logs);
   if (dates.includes(today)) return true;
   if (dates.length > 0) return false;
@@ -170,18 +171,29 @@ export function isVisibleToday(h: HabitDef, logs: HabitLog[], today: string): bo
 }
 
 // ---- rachas ----
+// Cuenta de tildes por inicio de período (una sola pasada: O(n)).
+function bucketCounts(dates: string[], f: Recurring): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const d of dates) {
+    const k = periodBounds(f, d).start;
+    m.set(k, (m.get(k) ?? 0) + 1);
+  }
+  return m;
+}
+
 export function streak(h: HabitDef, logs: HabitLog[], today: string): number {
   const f = freqOf(h);
   if (!f) return 0;
   const dates = doneDates(h.id, logs);
   if (dates.length === 0) return 0;
   const tgt = targetOf(h, f);
+  const counts = bucketCounts(dates, f);
   let b = periodBounds(f, today);
-  let n = countIn(dates, b) >= tgt ? 1 : 0; // el período actual suma solo si ya se cumplió
+  let n = (counts.get(b.start) ?? 0) >= tgt ? 1 : 0; // el período actual suma solo si ya se cumplió
   for (;;) {
     b = periodBounds(f, shift(b.start, -1));
     if (b.end < dates[0]) break;
-    if (countIn(dates, b) >= tgt) n++;
+    if ((counts.get(b.start) ?? 0) >= tgt) n++;
     else break;
   }
   return n;
@@ -193,12 +205,13 @@ export function bestStreak(h: HabitDef, logs: HabitLog[], today: string): number
   const dates = doneDates(h.id, logs);
   if (dates.length === 0) return 0;
   const tgt = targetOf(h, f);
+  const counts = bucketCounts(dates, f);
   const current = periodBounds(f, today);
   let b = periodBounds(f, dates[0]);
   let run = 0;
   let best = 0;
   while (b.start <= current.start) {
-    if (countIn(dates, b) >= tgt) {
+    if ((counts.get(b.start) ?? 0) >= tgt) {
       run++;
       if (run > best) best = run;
     } else if (b.start !== current.start) {
