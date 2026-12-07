@@ -95,20 +95,20 @@ section.sec { padding: 40px 0 8px; }
 .bullets li::before { content: ""; position: absolute; left: 2px; top: 0.7em; width: 8px; height: 8px; background: var(--violet); }
 
 /* recorrido */
-.tour { display: grid; gap: 24px; grid-template-columns: 1fr; }
-@media (min-width: 860px) { .tour { grid-template-columns: 360px 1fr; align-items: start; } }
+.tour { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .tour { grid-template-columns: 360px minmax(0, 1fr); align-items: start; } }
 .phone-col { display: flex; flex-direction: column; gap: 12px; max-width: 360px; width: 100%; margin: 0 auto; }
 .phone { border: 1.5px solid var(--ink); background: var(--paper); display: flex; flex-direction: column; height: 460px; }
 .phone-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em; }
 .phone-screen { flex: 1; min-height: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-.phone-bar { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1.5px solid var(--ink); }
+.phone-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1.5px solid var(--ink); }
 .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; min-width: 44px; padding: 4px 0; background: var(--paper); color: var(--ink); border: 0; border-right: 1px solid var(--line); font: 700 11px/1.1 var(--font-mono); text-transform: uppercase; cursor: pointer; }
 .phone-bar .tab:last-child { border-right: 0; }
 .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
 .tab:focus-visible { outline-offset: -3px; }
 .extras { border: 1.5px solid var(--ink); }
 .extras .eyebrow { padding: 8px 12px 0; }
-.extras-row { display: grid; grid-template-columns: 1fr 1fr; }
+.extras-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .extras .tab { flex-direction: row; gap: 8px; min-height: 48px; border-right: 1px solid var(--line); font-size: 12px; }
 .extras .tab:last-child { border-right: 0; }
 
@@ -126,10 +126,10 @@ section.sec { padding: 40px 0 8px; }
 .m-track > i { display: block; height: 100%; background: var(--violet); }
 .m-donut { width: 84px; height: 84px; border-radius: 50% !important; background: conic-gradient(var(--violet) 0 38%, var(--ink) 38% 62%, var(--line) 62% 100%); display: grid; place-items: center; flex: none; }
 .m-donut::after { content: ""; width: 44px; height: 44px; border-radius: 50% !important; background: var(--paper); }
-.m-strip { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--ink); }
+.m-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid var(--ink); }
 .m-strip > div { padding: 6px; border-right: 1px solid var(--line); font-size: 11px; font-weight: 700; text-transform: uppercase; }
 .m-strip > div:last-child { border-right: 0; }
-.m-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.m-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .m-cal i { display: block; height: 24px; border: 1px solid var(--line); }
 .m-cal i.d { background: var(--ink); }
 .m-cal i.v { background: var(--violet); border-color: var(--violet); }
@@ -146,8 +146,8 @@ section.sec { padding: 40px 0 8px; }
 .panel .where { margin-top: 16px; padding: 10px 12px; border: 1.5px solid var(--ink); font-size: 12px; }
 
 /* pasos */
-.steps { display: grid; gap: 12px; grid-template-columns: 1fr; counter-reset: s; }
-@media (min-width: 700px) { .steps { grid-template-columns: repeat(5, 1fr); } }
+.steps { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); counter-reset: s; }
+@media (min-width: 700px) { .steps { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .step { border: 1.5px solid var(--ink); background: var(--surface); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .step .num { align-self: flex-start; background: var(--ink); color: var(--paper); font-family: var(--font-display); font-size: 24px; width: 40px; height: 40px; display: grid; place-items: center; }
 .step h3 { font-size: 22px; }
@@ -156,38 +156,39 @@ section.sec { padding: 40px 0 8px; }
 kbd { font: 700 12px var(--font-mono); border: 1.5px solid var(--ink); padding: 0 6px; min-width: 24px; text-align: center; display: inline-block; background: var(--paper); }
 
 /* tres palabras */
-.three { display: grid; gap: 12px; grid-template-columns: 1fr; }
-@media (min-width: 800px) { .three { grid-template-columns: repeat(3, 1fr); } }
+.three { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 800px) { .three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .three .card { display: flex; flex-direction: column; gap: 8px; }
 .card.lime { background: var(--lime); color: var(--on-lime); border-color: #0a0a0a; }
 .card.lime .eyebrow { color: var(--on-lime); }
 .card .fig { font-family: var(--font-display); font-size: 34px; line-height: 1; }
 
 /* tablas */
+.scroll { overflow-x: auto; max-width: 100%; }
 .tw { overflow-x: auto; border: 1.5px solid var(--ink); background: var(--surface); }
 table { border-collapse: collapse; width: 100%; min-width: 440px; font-size: 13px; }
-th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th, td { overflow-wrap: anywhere; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { background: var(--ink); color: var(--paper); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
 tr:last-child td { border-bottom: 0; }
 td.pts { font-family: var(--font-display); font-size: 22px; white-space: nowrap; }
 td.nm { font-weight: 700; white-space: nowrap; }
 
-.cols { display: grid; gap: 16px; grid-template-columns: 1fr; }
-@media (min-width: 860px) { .cols { grid-template-columns: 1fr 1fr; align-items: start; } }
+.cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 /* logros */
-.logros { display: grid; gap: 12px; grid-template-columns: 1fr; }
-@media (min-width: 600px) { .logros { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 960px) { .logros { grid-template-columns: repeat(3, 1fr); } }
+.logros { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) { .logros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) { .logros { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .logro { border: 1.5px solid var(--ink); background: var(--surface); padding: 12px; display: flex; gap: 12px; align-items: flex-start; }
 .logro .ic-box { width: 40px; height: 40px; flex: none; background: var(--ink); color: var(--paper); display: grid; place-items: center; }
 .logro h4 { font-family: var(--font-display); font-weight: 400; font-size: 22px; text-transform: uppercase; line-height: 1.05; }
 .logro p { font-size: 12px; margin-top: 4px; }
 
 /* flujo */
-.flow { display: grid; gap: 0; grid-template-columns: 1fr; }
-@media (min-width: 800px) { .flow { grid-template-columns: 1fr 44px 1fr 44px 1fr; align-items: stretch; } }
+.flow { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 800px) { .flow { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr) 44px minmax(0, 1fr); align-items: stretch; } }
 .flow .box { border: 1.5px solid var(--ink); background: var(--surface); padding: 16px; }
 .flow .box.inv { background: var(--ink); color: var(--paper); }
 .flow .box h3 { font-size: 26px; margin-bottom: 6px; }
@@ -295,7 +296,7 @@ footer { margin-top: 48px; border-top: 1.5px solid var(--ink); padding: 24px 0 6
         <ul class="bullets" id="habList"></ul>
       </div>
       <div>
-        <div class="tw"><table>
+        <div class="tw scroll"><table>
           <caption class="sr-only">Cómo se suman los puntos</caption>
           <thead><tr><th scope="col">Qué hacés</th><th scope="col">Puntos</th></tr></thead>
           <tbody id="ptsBody"></tbody>
@@ -312,7 +313,7 @@ footer { margin-top: 48px; border-top: 1.5px solid var(--ink); padding: 24px 0 6
     <p class="lead">La app no guarda tus datos. Los guarda tu Notion, y la app solo los lee y los escribe ahí.</p>
     <div class="flow" id="flow"></div>
     <h3 class="display" style="font-size:28px;margin:28px 0 12px">Las 8 bases de datos</h3>
-    <div class="tw"><table>
+    <div class="tw scroll"><table>
       <caption class="sr-only">Bases de datos de Notion que usa la app</caption>
       <thead><tr><th scope="col">Base</th><th scope="col">Qué guarda</th></tr></thead>
       <tbody id="dbBody"></tbody>
@@ -577,14 +578,14 @@ footer { margin-top: 48px; border-top: 1.5px solid var(--ink); padding: 24px 0 6
 
   $('connList').innerHTML = [
     'No hay usuario ni contraseña: conectar tu Notion es el ingreso. En /setup pegás el token de tu integración y la dirección de tu página.',
-    'Con la opción "Recordar en este dispositivo" la conexión dura unos 400 días. Sin recordar, se borra al cerrar el navegador.',
+    'Con la opción "Recordar en este dispositivo" la conexión dura unos 400 días. Sin recordar, dura hasta que cerrás el navegador (como mucho 24 horas).',
     'Cada dispositivo guarda su propia conexión y ve solamente su Notion.',
     'Las bases nuevas, como las de Hábitos, la app las crea sola en tu Notion.'
   ].map((t) => '<li>' + t + '</li>').join('');
 
   // ---------- preguntas ----------
   const FAQ = [
-    ['Creé un hábito en Notion y no aparece en la app', 'Casi seguro está archivado. Los hábitos archivados no se muestran en Hoy. En tu base Habits, revisá la propiedad Status: tiene que decir Activo.'],
+    ['Veo un hábito en Notion que no aparece en la app', 'Probablemente está archivado (Status = Archivado). Los hábitos archivados salen de Hoy pero conservan su historial y sus puntos; si tiene tildes en el período, igual aparece en Estadísticas. Para que desaparezca del todo, borralo en Notion (su página en Habits y sus páginas en HabitLogs). Para traerlo de vuelta, poné Status en Activo.'],
     ['Me pide conectar Notion otra vez', 'Pasa si la conexión se borró: por ejemplo, si no marcaste "Recordar", si cerraste el navegador, o si Notion rechazó el token. En el iPhone, Safari borra las cookies, pero con "Recordar" la app guarda una copia y se reconecta sola. Si igual te lo pide, entrá a /setup y volvé a conectar.'],
     ['Dice "Notion no deja crear más…"', 'Tu workspace de Notion se quedó sin bloques gratis del plan. Podés seguir viendo todo, pero no crear movimientos nuevos. Se arregla en Notion: liberá espacio o mejorá el plan.'],
     ['¿Los fijos se anotan solos?', 'No. Un fijo es una plantilla: recién se convierte en movimiento cuando tocás el tilde para registrar el pago.'],
