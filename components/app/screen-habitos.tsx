@@ -34,13 +34,12 @@ interface HabitRowData {
 const byOrder = (a: HabitDef, b: HabitDef) =>
   (a.order ?? Infinity) - (b.order ?? Infinity) || a.name.localeCompare(b.name, "es");
 
-function HabitRow({ row, today, onEdit, onToggle }: { row: HabitRowData; today: string; onEdit: () => void; onToggle: () => void }) {
+function HabitRow({ row, onEdit, onToggle }: { row: HabitRowData; onEdit: () => void; onToggle: () => void }) {
   const { h, done, count, target, streak: n } = row;
   const isTask = h.kind === "Tarea";
   const progress = isTask ? null : `${count}/${target} ${PERIOD_TEXT[h.frequency]}`;
-  void today;
   return (
-    <div className="row" style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px 4px 16px", opacity: row.met && !done ? 0.7 : 1 }}>
+    <div className="row" style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px 4px 16px" }}>
       <button
         type="button"
         onClick={onEdit}
@@ -75,14 +74,14 @@ function HabitRow({ row, today, onEdit, onToggle }: { row: HabitRowData; today: 
   );
 }
 
-function HabitList({ title, rows, today, onEdit, onToggle }: { title: string; rows: HabitRowData[]; today: string; onEdit: (h: HabitDef) => void; onToggle: (h: HabitDef) => void }) {
+function HabitList({ title, rows, onEdit, onToggle }: { title: string; rows: HabitRowData[]; onEdit: (h: HabitDef) => void; onToggle: (h: HabitDef) => void }) {
   if (rows.length === 0) return null;
   return (
     <div style={{ marginTop: 12 }}>
       <div className="eyebrow" style={{ marginBottom: 8 }}>{title}</div>
       <div className="card" style={{ padding: 0 }}>
         {rows.map((r) => (
-          <HabitRow key={r.h.id} row={r} today={today} onEdit={() => onEdit(r.h)} onToggle={() => onToggle(r.h)} />
+          <HabitRow key={r.h.id} row={r} onEdit={() => onEdit(r.h)} onToggle={() => onToggle(r.h)} />
         ))}
       </div>
     </div>
@@ -213,8 +212,8 @@ export function HabitosScreen() {
             + Nuevo
           </button>
         </div>
-        <HabitList title="Hábitos" rows={habitRows} today={today} onEdit={setEditing} onToggle={(h) => toggleHabit(h.id, today)} />
-        <HabitList title="Tareas de hoy" rows={taskRows} today={today} onEdit={setEditing} onToggle={(h) => toggleHabit(h.id, today)} />
+        <HabitList title="Hábitos" rows={habitRows} onEdit={setEditing} onToggle={(h) => toggleHabit(h.id, today)} />
+        <HabitList title="Tareas de hoy" rows={taskRows} onEdit={setEditing} onToggle={(h) => toggleHabit(h.id, today)} />
       </section>
 
       <section aria-label="Puntos" style={{ marginTop: 24 }}>

@@ -771,6 +771,12 @@ body {
     background: var(--bg-2);
   }
 }
+/* seleccionado: .icon-btn pisa el fondo de .is-inv, se restituye (también en hover) */
+.icon-btn.is-inv,
+.icon-btn.is-inv:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
 
 /* Presion: los botones grandes bajan 1px; las teclas de la calculadora se
    invierten mientras se aprietan. */

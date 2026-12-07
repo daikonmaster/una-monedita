@@ -145,7 +145,7 @@ Lista de gastos e ingresos fijos (alquiler, suscripciones, sueldo). Cada fila di
 
 ### Hábitos
 
-- **Hoy:** dos listas, "Hábitos" y "Tareas de hoy". Cada fila muestra el icono, la frecuencia, el progreso del período ("2/3 esta semana"), la racha 🔥 y un tilde de 44 px; las que ya cumplieron su meta bajan al final. El tilde es instantáneo (optimista) y se guarda en Notion (`HabitLogs`, una página por hábito y mes); tocar el nombre abre el editor. **+ Nuevo** crea uno.
+- **Hoy:** dos listas, "Hábitos" y "Tareas de hoy". Cada fila muestra el icono, la frecuencia, el progreso del período ("2/3 esta semana"), la racha y un tilde de 44 px; las que ya cumplieron su meta bajan al final. El tilde es instantáneo (optimista) y se guarda en Notion (`HabitLogs`, una página por hábito y mes); tocar el nombre abre el editor. **+ Nuevo** crea uno.
 - **Puntos:** hábito tildado +10, tarea hecha +5, y bonus al cumplir la meta del período (semanal +20, mensual +50, anual +200). Cada 250 puntos subís un nivel; la tarjeta muestra el total, el avance al siguiente y lo sumado esta semana. Archivar un hábito conserva su historial y sus puntos.
 - **Estadísticas:** selector Semana / Mes / Año con ‹ › (propios de esta pantalla, no tocan el período del Resumen), total de tildes y, por hábito, hechos/esperados con barra.
 - **Logros:** grilla de insignias; las logradas van invertidas y las pendientes en trama con su avance.
