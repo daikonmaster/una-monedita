@@ -1367,6 +1367,9 @@ export function StoreProvider({
     return { habits: h.habits, logs: l.logs };
   }, [apiFetch]);
 
+  // espejo síncrono de habitLogs para los toggles optimistas (se declara antes
+  // que loadHabits, que también lo actualiza)
+  const habitLogsRef = useRef<HabitLog[]>([]);
   const loadHabits = useCallback<StoreValue["loadHabits"]>(async () => {
     setHabitsState("loading");
     try {
@@ -1385,6 +1388,7 @@ export function StoreProvider({
         if (data === "not_ready") throw new Error("Hábitos no preparados");
       }
       setHabits(data.habits);
+      habitLogsRef.current = data.logs;
       setHabitLogs(data.logs);
       setHabitsState("ready");
     } catch (err) {
@@ -1394,7 +1398,15 @@ export function StoreProvider({
   }, [apiFetch, fetchHabitData, notifyFailure]);
 
   useEffect(() => {
-    if (screen === "habitos" && habitsState === "idle") void loadHabits();
+    if (screen !== "habitos" || habitsState !== "idle") return;
+    // se difiere un microtask: loadHabits marca "loading" y no debe setear estado en el cuerpo del efecto
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadHabits();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [screen, habitsState, loadHabits]);
 
   const addHabit = useCallback<StoreValue["addHabit"]>(
@@ -1433,8 +1445,9 @@ export function StoreProvider({
 
   // Los tildes del mismo hábito+mes escriben la misma página de Notion: se
   // encadenan (nunca dos en vuelo) y solo el último aplica la respuesta del servidor.
-  const habitLogsRef = useRef<HabitLog[]>([]);
-  habitLogsRef.current = habitLogs;
+  useEffect(() => {
+    habitLogsRef.current = habitLogs;
+  }, [habitLogs]);
   const toggleQueue = useRef(new Map<string, Promise<void>>());
   const togglePending = useRef(new Map<string, number>());
   // por hábito+mes: estado de cada día confirmado por el servidor (para revertir bien)
