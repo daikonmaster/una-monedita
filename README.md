@@ -124,6 +124,8 @@ SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 p
 | **Hábitos** | Hábitos y tareas con tilde diario, puntos y nivel, estadísticas por semana/mes/año y logros |
 | **Ajustes** | Moneda, saldo, tema, estilo del resumen, Notion y mantenimiento |
 
+**Guía en la app:** `/guia.html` (`public/guia.html`, página estática) explica cómo funciona todo; se abre desde Ajustes → "Cómo funciona la app".
+
 ### Resumen
 
 - **Disponible hoy** (barra inferior en el móvil, tarjeta en desktop): toda tu plata, acumulada. Es el saldo inicial más todo lo registrado hasta hoy. **No depende del período que estés mirando** ni cambia al pasar de mes: tenés 1000, gastás 100 → 900, cobrás 400 → 1300, cambia el mes → sigue 1300. Tocarlo abre **Tu saldo** (cuenta del período y desglose por día / semana / mes).

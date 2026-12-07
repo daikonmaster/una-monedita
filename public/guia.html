@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo funciona Una Monedita</title>
+<meta name="description" content="Guía simple de Una Monedita: qué hace cada pantalla, cómo cargar un gasto, cómo se calcula tu plata y dónde se guarda todo.">
+<meta name="color-scheme" content="light dark">
+<script>
+try {
+  var t = localStorage.getItem("um.theme");
+  if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+} catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f2f2ef, #0b0b0d);
+  --ink: light-dark(#0a0a0a, #f2f2ee);
+  --violet: light-dark(#6b3df5, #a78bff);
+  --surface: light-dark(#fafaf8, #141417);
+  --surface-2: light-dark(#e6e6e1, #1c1c20);
+  --line: light-dark(#b9b9b4, #3a3a40);
+  --text-2: light-dark(#5c5c58, #a3a3a0);
+  --grid: light-dark(rgba(185, 185, 180, 0.35), rgba(58, 58, 64, 0.55));
+  --lime: #d4ff3a;
+  --on-lime: #0a0a0a;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: Anton, "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; border-radius: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--violet); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: square; stroke-linejoin: miter; }
+
+.display { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; line-height: 1; letter-spacing: 0.01em; }
+.eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+/* barra superior */
+.topbar { background: var(--paper); border-bottom: 1.5px solid var(--ink); }
+.topbar .wrap { display: flex; align-items: center; min-height: 52px; }
+.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; color: var(--ink); text-decoration: none; }
+.back:hover { color: var(--violet); }
+
+/* nav sticky */
+.secnav { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1.5px solid var(--ink); }
+.secnav ul { display: flex; overflow-x: auto; max-width: 1180px; margin: 0 auto; padding: 0 16px; gap: 0; scrollbar-width: thin; }
+.secnav a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; white-space: nowrap; color: var(--ink); text-decoration: none; text-transform: uppercase; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; border-right: 1px solid var(--line); }
+.secnav li:first-child a { border-left: 1px solid var(--line); }
+.secnav a:hover { background: var(--surface-2); }
+.secnav a.on { background: var(--ink); color: var(--paper); }
+
+/* hero */
+.hero { padding: 40px 0 24px; }
+.hero h1 { font-size: clamp(40px, 9vw, 84px); margin-top: 8px; }
+.hero p { max-width: 62ch; margin-top: 16px; font-size: 15px; }
+
+/* secciones */
+section.sec { padding: 40px 0 8px; }
+.sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; border-bottom: 1.5px solid var(--ink); padding-bottom: 10px; }
+.sec-head h2 { font-size: clamp(28px, 6vw, 44px); }
+.sec-head .n { font-weight: 700; color: var(--violet); font-size: 12px; letter-spacing: 0.08em; }
+.lead { max-width: 66ch; margin-bottom: 20px; }
+.card { background: var(--surface); border: 1.5px solid var(--ink); padding: 16px; }
+.card h3 { font-size: 24px; margin-bottom: 8px; }
+.tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1.5px solid var(--ink); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.tag.inv { background: var(--ink); color: var(--paper); }
+.muted { color: var(--text-2); }
+.note { font-size: 12px; color: var(--text-2); margin-top: 12px; }
+.bullets li { position: relative; padding-left: 20px; margin-top: 8px; }
+.bullets li::before { content: ""; position: absolute; left: 2px; top: 0.7em; width: 8px; height: 8px; background: var(--violet); }
+
+/* recorrido */
+.tour { display: grid; gap: 24px; grid-template-columns: 1fr; }
+@media (min-width: 860px) { .tour { grid-template-columns: 360px 1fr; align-items: start; } }
+.phone-col { display: flex; flex-direction: column; gap: 12px; max-width: 360px; width: 100%; margin: 0 auto; }
+.phone { border: 1.5px solid var(--ink); background: var(--paper); display: flex; flex-direction: column; height: 460px; }
+.phone-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em; }
+.phone-screen { flex: 1; min-height: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.phone-bar { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1.5px solid var(--ink); }
+.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; min-width: 44px; padding: 4px 0; background: var(--paper); color: var(--ink); border: 0; border-right: 1px solid var(--line); font: 700 11px/1.1 var(--font-mono); text-transform: uppercase; cursor: pointer; }
+.phone-bar .tab:last-child { border-right: 0; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.tab:focus-visible { outline-offset: -3px; }
+.extras { border: 1.5px solid var(--ink); }
+.extras .eyebrow { padding: 8px 12px 0; }
+.extras-row { display: grid; grid-template-columns: 1fr 1fr; }
+.extras .tab { flex-direction: row; gap: 8px; min-height: 48px; border-right: 1px solid var(--line); font-size: 12px; }
+.extras .tab:last-child { border-right: 0; }
+
+/* mini pantallas */
+.m-h { font-family: var(--font-display); font-size: 22px; text-transform: uppercase; line-height: 1; }
+.m-row { display: flex; gap: 8px; align-items: center; }
+.m-box { border: 1.5px solid var(--ink); padding: 8px; background: var(--surface); }
+.m-lime { background: var(--lime); color: var(--on-lime); border: 1.5px solid var(--ink); padding: 8px 10px; }
+.m-lime .m-fig { font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
+.m-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.m-ln { height: 8px; background: var(--line); }
+.m-ln.s { width: 40%; } .m-ln.m { width: 65%; } .m-ln.l { width: 90%; }
+.m-bar { height: 10px; background: var(--violet); }
+.m-track { height: 10px; border: 1.5px solid var(--ink); }
+.m-track > i { display: block; height: 100%; background: var(--violet); }
+.m-donut { width: 84px; height: 84px; border-radius: 50% !important; background: conic-gradient(var(--violet) 0 38%, var(--ink) 38% 62%, var(--line) 62% 100%); display: grid; place-items: center; flex: none; }
+.m-donut::after { content: ""; width: 44px; height: 44px; border-radius: 50% !important; background: var(--paper); }
+.m-strip { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--ink); }
+.m-strip > div { padding: 6px; border-right: 1px solid var(--line); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.m-strip > div:last-child { border-right: 0; }
+.m-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.m-cal i { display: block; height: 24px; border: 1px solid var(--line); }
+.m-cal i.d { background: var(--ink); }
+.m-cal i.v { background: var(--violet); border-color: var(--violet); }
+.m-chk { width: 18px; height: 18px; border: 1.5px solid var(--ink); flex: none; display: grid; place-items: center; }
+.m-chk.on { background: var(--ink); color: var(--paper); }
+.m-chk svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: square; }
+.m-sq { width: 18px; height: 18px; flex: none; border: 1.5px solid var(--ink); }
+.m-seg { display: inline-flex; border: 1.5px solid var(--ink); }
+.m-seg span { padding: 4px 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.m-seg span.is { background: var(--ink); color: var(--paper); }
+
+.panel { border: 1.5px solid var(--ink); background: var(--surface); padding: 20px; min-height: 320px; }
+.panel h3 { font-size: clamp(28px, 5vw, 40px); margin: 6px 0 12px; }
+.panel .where { margin-top: 16px; padding: 10px 12px; border: 1.5px solid var(--ink); font-size: 12px; }
+
+/* pasos */
+.steps { display: grid; gap: 12px; grid-template-columns: 1fr; counter-reset: s; }
+@media (min-width: 700px) { .steps { grid-template-columns: repeat(5, 1fr); } }
+.step { border: 1.5px solid var(--ink); background: var(--surface); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.step .num { align-self: flex-start; background: var(--ink); color: var(--paper); font-family: var(--font-display); font-size: 24px; width: 40px; height: 40px; display: grid; place-items: center; }
+.step h3 { font-size: 22px; }
+.step p { font-size: 13px; }
+.keys { display: inline-flex; gap: 6px; margin-top: 4px; }
+kbd { font: 700 12px var(--font-mono); border: 1.5px solid var(--ink); padding: 0 6px; min-width: 24px; text-align: center; display: inline-block; background: var(--paper); }
+
+/* tres palabras */
+.three { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 800px) { .three { grid-template-columns: repeat(3, 1fr); } }
+.three .card { display: flex; flex-direction: column; gap: 8px; }
+.card.lime { background: var(--lime); color: var(--on-lime); border-color: #0a0a0a; }
+.card.lime .eyebrow { color: var(--on-lime); }
+.card .fig { font-family: var(--font-display); font-size: 34px; line-height: 1; }
+
+/* tablas */
+.tw { overflow-x: auto; border: 1.5px solid var(--ink); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 440px; font-size: 13px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--ink); color: var(--paper); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+tr:last-child td { border-bottom: 0; }
+td.pts { font-family: var(--font-display); font-size: 22px; white-space: nowrap; }
+td.nm { font-weight: 700; white-space: nowrap; }
+
+.cols { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 860px) { .cols { grid-template-columns: 1fr 1fr; align-items: start; } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* logros */
+.logros { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 600px) { .logros { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 960px) { .logros { grid-template-columns: repeat(3, 1fr); } }
+.logro { border: 1.5px solid var(--ink); background: var(--surface); padding: 12px; display: flex; gap: 12px; align-items: flex-start; }
+.logro .ic-box { width: 40px; height: 40px; flex: none; background: var(--ink); color: var(--paper); display: grid; place-items: center; }
+.logro h4 { font-family: var(--font-display); font-weight: 400; font-size: 22px; text-transform: uppercase; line-height: 1.05; }
+.logro p { font-size: 12px; margin-top: 4px; }
+
+/* flujo */
+.flow { display: grid; gap: 0; grid-template-columns: 1fr; }
+@media (min-width: 800px) { .flow { grid-template-columns: 1fr 44px 1fr 44px 1fr; align-items: stretch; } }
+.flow .box { border: 1.5px solid var(--ink); background: var(--surface); padding: 16px; }
+.flow .box.inv { background: var(--ink); color: var(--paper); }
+.flow .box h3 { font-size: 26px; margin-bottom: 6px; }
+.flow .arrow { display: grid; place-items: center; min-height: 44px; color: var(--violet); }
+.flow .arrow svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: square; }
+@media (max-width: 799px) { .flow .arrow svg { transform: rotate(90deg); } }
+
+/* faq */
+details { border: 1.5px solid var(--ink); background: var(--surface); margin-bottom: 8px; }
+summary { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; cursor: pointer; font-weight: 700; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; margin-left: auto; width: 10px; height: 10px; flex: none; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); transition: transform 0.15s; }
+details[open] > summary { background: var(--ink); color: var(--paper); }
+details[open] > summary::after { transform: rotate(-135deg); }
+details .ans { padding: 14px; max-width: 70ch; }
+details .ans p + p { margin-top: 8px; }
+
+footer { margin-top: 48px; border-top: 1.5px solid var(--ink); padding: 24px 0 64px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="back" href="/dashboard">‹ Volver a la app</a>
+  </div>
+</header>
+
+<nav class="secnav" aria-label="Secciones de la guía">
+  <ul id="secnav"></ul>
+</nav>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Guía de la app</p>
+    <h1 class="display">Cómo funciona<br>Una Monedita</h1>
+    <p>Una Monedita sirve para anotar lo que gastás y lo que cobrás, ver cuánta plata tenés hoy y llevar tus hábitos. Todo queda guardado en tu propio Notion. Acá va, sin vueltas, cómo se usa cada cosa. Los montos que ves en los dibujos son de muestra.</p>
+  </section>
+
+  <section class="sec" id="tour">
+    <div class="sec-head"><span class="n">/01</span><h2 class="display">Recorrido por la app</h2></div>
+    <p class="lead">Tocá una pestaña del celular dibujado y mirá qué hace esa pantalla. Con las flechas del teclado también podés moverte.</p>
+    <div class="tour">
+      <div class="phone-col">
+        <div class="phone" aria-hidden="false">
+          <div class="phone-top"><span id="phoneTitle">Resumen</span><span class="muted">Una Monedita</span></div>
+          <div class="phone-screen" id="phoneScreen"></div>
+          <div class="phone-bar" role="tablist" aria-label="Pestañas de la app" id="tabsMain"></div>
+        </div>
+        <div class="extras">
+          <p class="eyebrow">Se abren desde otra pantalla</p>
+          <div class="extras-row" role="tablist" aria-label="Pantallas que se abren desde otra" id="tabsExtra"></div>
+        </div>
+      </div>
+      <div class="panel" role="tabpanel" id="tourPanel" tabindex="0"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="gasto">
+    <div class="sec-head"><span class="n">/02</span><h2 class="display">Cargar un gasto</h2></div>
+    <p class="lead">Está pensado para que lo hagas en menos de diez segundos, parado en la fila del súper.</p>
+    <ol class="steps" id="steps"></ol>
+    <p class="note">Los ingresos se cargan igual, pero sin medio de pago: eso es solo para gastos.</p>
+  </section>
+
+  <section class="sec" id="plata">
+    <div class="sec-head"><span class="n">/03</span><h2 class="display">Tu plata en tres palabras</h2></div>
+    <p class="lead">En el Resumen vas a ver tres conceptos. Son distintos, y conviene no mezclarlos.</p>
+    <div class="three" id="three"></div>
+    <div class="card" style="margin-top:12px">
+      <h3 class="display">¿Cómo la ajusto?</h3>
+      <p>Si el número no coincide con lo que realmente tenés, andá a <strong>Ajustes → Saldo</strong> y completá <strong>"¿Cuánta plata tenés hoy?"</strong> (efectivo más banco). La app calcula sola el saldo inicial para que el Disponible de hoy sea exactamente eso. Desde ahí, cada gasto resta y cada ingreso suma.</p>
+      <p class="note">Los movimientos con fecha futura no cuentan hasta que llega el día. La app no convierte monedas: si cargás en € y en $, los suma sin convertir. Para elegir la moneda de los movimientos nuevos: € Euro, $ Peso o US$ Dólar, en Ajustes.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="fijos">
+    <div class="sec-head"><span class="n">/04</span><h2 class="display">Fijos</h2></div>
+    <p class="lead">Un fijo es un gasto o un ingreso que se repite: el alquiler, una suscripción, el sueldo. Es una plantilla. <strong>Nada se anota solo</strong>: no hay cobros automáticos.</p>
+    <div class="cols">
+      <div class="card">
+        <h3 class="display">Cómo se usa</h3>
+        <ul class="bullets" id="fijosList"></ul>
+      </div>
+      <div class="card">
+        <h3 class="display">Frecuencias</h3>
+        <p>Podés elegir cada cuánto se repite:</p>
+        <div class="chips" id="freqChips"></div>
+        <p class="note">Si un fijo vence el día 31 y el mes no lo tiene (febrero, por ejemplo), la app usa el último día de ese mes. Nunca salta al mes siguiente.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="habitos">
+    <div class="sec-head"><span class="n">/05</span><h2 class="display">Hábitos y tareas</h2></div>
+    <p class="lead">Un <strong>hábito</strong> se repite (leer, entrenar). Una <strong>tarea</strong> es algo puntual o diario. Tildás lo que hiciste y la app suma puntos.</p>
+    <div class="cols">
+      <div class="card">
+        <h3 class="display">Cómo funcionan</h3>
+        <ul class="bullets" id="habList"></ul>
+      </div>
+      <div>
+        <div class="tw"><table>
+          <caption class="sr-only">Cómo se suman los puntos</caption>
+          <thead><tr><th scope="col">Qué hacés</th><th scope="col">Puntos</th></tr></thead>
+          <tbody id="ptsBody"></tbody>
+        </table></div>
+        <p class="note">Cada 250 puntos subís un nivel. Los puntos y los logros se calculan al mirar, a partir de tus tildes: no se guardan aparte.</p>
+      </div>
+    </div>
+    <h3 class="display" style="font-size:28px;margin:28px 0 12px">Los 11 logros</h3>
+    <div class="logros" id="logros"></div>
+  </section>
+
+  <section class="sec" id="guardado">
+    <div class="sec-head"><span class="n">/06</span><h2 class="display">Dónde se guarda todo</h2></div>
+    <p class="lead">La app no guarda tus datos. Los guarda tu Notion, y la app solo los lee y los escribe ahí.</p>
+    <div class="flow" id="flow"></div>
+    <h3 class="display" style="font-size:28px;margin:28px 0 12px">Las 8 bases de datos</h3>
+    <div class="tw"><table>
+      <caption class="sr-only">Bases de datos de Notion que usa la app</caption>
+      <thead><tr><th scope="col">Base</th><th scope="col">Qué guarda</th></tr></thead>
+      <tbody id="dbBody"></tbody>
+    </table></div>
+    <div class="card" style="margin-top:16px">
+      <h3 class="display">La conexión</h3>
+      <ul class="bullets" id="connList"></ul>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="sec-head"><span class="n">/07</span><h2 class="display">Preguntas frecuentes</h2></div>
+    <div id="faqList"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="back" href="/dashboard">‹ Volver a la app</a>
+  </div>
+</footer>
+
+<script>
+{
+  const ICONS = {
+    pie: '<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h2M3 12h2M3 18h2"/>',
+    cal: '<path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/>',
+    checks: '<path d="M3 6l2 2 3-3M3 13l2 2 3-3M3 20l2 2M11 7h10M11 14h10M11 21h10"/>',
+    gear: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><path d="M14 4v6h4V4zM6 14v6h4v-6z"/>',
+    repeat: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
+    tags: '<path d="M3 3h8l10 10-8 8L3 11zM8 8h.01"/>',
+    check: '<path d="M4 12l5 5L20 6"/>',
+    arrow: '<path d="M4 12h16M14 6l6 6-6 6"/>',
+    star: '<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>',
+    flame: '<path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>',
+    week: '<path d="M4 5h16v16H4zM4 10h16M8 14h2M12 14h2M16 14h2M8 18h2M12 18h2"/>',
+    box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>'
+  };
+  const ic = (n) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>';
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- nav de secciones ----------
+  const SECS = [
+    ['tour', 'Recorrido'], ['gasto', 'Cargar un gasto'], ['plata', 'Tu plata'],
+    ['fijos', 'Fijos'], ['habitos', 'Hábitos'], ['guardado', 'Dónde se guarda'], ['faq', 'Preguntas']
+  ];
+  $('secnav').innerHTML = SECS.map(([id, t]) => '<li><a href="#' + id + '">' + t + '</a></li>').join('');
+
+  // ---------- recorrido ----------
+  const chk = (on) => '<span class="m-chk' + (on ? ' on' : '') + '">' + (on ? '<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>' : '') + '</span>';
+  const lines = (a) => a.map((c) => '<div class="m-ln ' + c + '"></div>').join('');
+  const MINI = {
+    resumen:
+      '<div class="m-lime"><div class="m-lbl">Disponible hoy</div><div class="m-fig">€ 1.300</div></div>' +
+      '<div class="m-strip"><div>Ingresos</div><div>Gastos</div><div>Balance</div></div>' +
+      '<div class="m-row"><div class="m-donut"></div><div style="flex:1;display:grid;gap:6px">' + lines(['l', 'm', 's']) + '</div></div>' +
+      '<div class="m-box"><div class="m-lbl">Fijos · 2/4 pagados</div><div class="m-track" style="margin-top:6px"><i style="width:50%"></i></div></div>',
+    movs:
+      '<div class="m-seg"><span class="is">Todo</span><span>Gastos</span><span>Ingresos</span></div>' +
+      ['Comida', 'Transporte', 'Casa'].map((c) =>
+        '<div class="m-box"><div class="m-row"><span class="m-sq" style="background:var(--violet)"></span><span class="m-lbl" style="flex:1">' + c + '</span></div><div style="display:grid;gap:5px;margin-top:8px">' + lines(['l', 'm']) + '</div></div>').join(''),
+    cal:
+      '<div class="m-lbl">Mes · totales por día</div>' +
+      '<div class="m-cal">' + Array.from({ length: 28 }, (_, i) => '<i class="' + (i % 6 === 2 ? 'd' : i % 5 === 0 ? 'v' : '') + '"></i>').join('') + '</div>' +
+      '<div class="m-box"><div class="m-lbl">Detalle del día</div><div style="display:grid;gap:5px;margin-top:8px">' + lines(['l', 'm']) + '</div></div>',
+    hab:
+      '<div class="m-box"><div class="m-lbl">Nivel 3 · 600 pts</div><div class="m-track" style="margin-top:6px"><i style="width:40%"></i></div></div>' +
+      '<div class="m-lbl">Hoy</div>' +
+      [[1, 'l'], [0, 'm'], [1, 's']].map(([on, w]) => '<div class="m-box m-row">' + chk(on) + '<div class="m-ln ' + w + '" style="flex:1"></div></div>').join(''),
+    ajustes:
+      '<div class="m-box m-row"><span class="m-lbl" style="flex:1">Categorías y presupuestos</span>' + ic('arrow') + '</div>' +
+      '<div class="m-box"><div class="m-lbl">Moneda</div><div class="m-seg" style="margin-top:6px"><span>€</span><span class="is">$</span><span>US$</span></div></div>' +
+      '<div class="m-box"><div class="m-lbl">¿Cuánta plata tenés hoy?</div><div class="m-ln m" style="margin-top:8px"></div></div>' +
+      '<div class="m-box"><div class="m-lbl">Tema</div><div class="m-seg" style="margin-top:6px"><span class="is">Auto</span><span>Claro</span><span>Oscuro</span></div></div>',
+    fijos:
+      '<div class="m-box"><div class="m-lbl">Fijos del mes · 2/4 pagados</div><div class="m-track" style="margin-top:6px"><i style="width:50%"></i></div></div>' +
+      ['Pagado', 'Vence hoy', 'Vence 26'].map((s, i) =>
+        '<div class="m-box m-row"><div style="flex:1"><div class="m-ln m"></div><div class="m-lbl muted" style="margin-top:6px">' + s + '</div></div>' + chk(i === 0) + '</div>').join(''),
+    cats:
+      ['var(--violet)', 'var(--ink)', 'var(--line)', 'var(--violet)'].map((c, i) =>
+        '<div class="m-box m-row"><span class="m-sq" style="background:' + c + '"></span><div class="m-ln ' + (i % 2 ? 'm' : 'l') + '" style="flex:1"></div></div>').join('') +
+      '<div class="m-box"><div class="m-lbl">Presupuesto mensual</div><div class="m-track" style="margin-top:6px"><i style="width:70%"></i></div></div>'
+  };
+
+  const TABS = [
+    { id: 'resumen', short: 'Resumen', name: 'Resumen', icon: 'pie', main: true, mini: MINI.resumen,
+      desc: 'La pantalla de inicio: de un vistazo ves cuánta plata tenés y en qué se va.',
+      pts: ['<strong>Disponible hoy</strong> (el bloque lima): toda tu plata acumulada. Tocarlo abre "Tu saldo".',
+            'Una tira con Ingresos, Gastos y Balance del período (día, semana, mes, año o un rango tuyo).',
+            'Un gráfico de dona con tus gastos o ingresos por categoría, y los presupuestos con su avance.',
+            'Una tarjeta de Fijos con el contador del mes, para entrar a esa pantalla.'],
+      where: 'Primera pestaña. En la compu es la opción /01 del menú lateral.' },
+    { id: 'movs', short: 'Movs.', name: 'Movimientos', icon: 'list', main: true, mini: MINI.movs,
+      desc: 'La lista de todo lo que cargaste, agrupada por categoría.',
+      pts: ['Tocás un movimiento para editarlo o borrarlo.',
+            'Podés filtrar por tipo (gastos o ingresos) y por categorías.',
+            'Con el rango en un mes completo, ves el avance de tus presupuestos por categoría.',
+            'Cada gasto muestra la fecha y, si lo elegiste, cómo lo pagaste.'],
+      where: 'Segunda pestaña. En la compu es /02 Movimientos.' },
+    { id: 'cal', short: 'Calend.', name: 'Calendario', icon: 'cal', main: true, mini: MINI.cal,
+      desc: 'El mes en una grilla, con el total de cada día.',
+      pts: ['Tocás un día y abajo ves el detalle de ese día.',
+            'Arriba ves el balance del mes y el saldo al cierre.'],
+      where: 'Tercera pestaña. En la compu es /03 Calendario.' },
+    { id: 'hab', short: 'Hábitos', name: 'Hábitos', icon: 'checks', main: true, mini: MINI.hab,
+      desc: 'Tus hábitos y tareas del día, con puntos, nivel, estadísticas y logros.',
+      pts: ['"Hoy": tildás lo que hiciste. El tilde es instantáneo y se guarda en Notion.',
+            'Ves tu nivel y tus puntos.',
+            'Estadísticas por semana, mes o año.',
+            'Los logros que ya desbloqueaste y los que te faltan.'],
+      where: 'Cuarta pestaña. En la compu es /05 Hábitos.' },
+    { id: 'ajustes', short: 'Ajustes', name: 'Ajustes', icon: 'gear', main: true, mini: MINI.ajustes,
+      desc: 'Todo lo que se configura una vez y no se toca más.',
+      pts: ['Moneda para los movimientos nuevos: € Euro, $ Peso o US$ Dólar.',
+            'Saldo: "¿Cuánta plata tenés hoy?".',
+            'Tema: automático, claro u oscuro.',
+            'Notion: ver el estado, cambiar de cuenta o desconectar este dispositivo.',
+            'Mantenimiento: "Preparar Notion" y "Publicar guía para agentes".',
+            'Acá también está la entrada a Categorías y a esta guía.'],
+      where: 'Quinta pestaña. En la compu es /06 Ajustes.' },
+    { id: 'fijos', short: 'Fijos', name: 'Fijos', icon: 'repeat', main: false, mini: MINI.fijos,
+      desc: 'Tus gastos e ingresos que se repiten: alquiler, suscripciones, sueldo.',
+      pts: ['Cada fila dice si vence, si está pendiente o si ya se pagó este mes.',
+            'El tilde registra el pago: te abre el mismo modal de "Agregar gasto", con todo cargado.',
+            'El contador de pagados vuelve a cero cada mes.'],
+      where: 'En el celu se abre desde la tarjeta Fijos del Resumen, y se vuelve con ‹. En la compu es /04 Fijos.' },
+    { id: 'cats', short: 'Categorías', name: 'Categorías', icon: 'tags', main: false, mini: MINI.cats,
+      desc: 'Las categorías con las que ordenás tus movimientos.',
+      pts: ['Creás, editás o archivás categorías.',
+            'Elegís el ícono y el color en la tienda de íconos.',
+            'En las de gasto podés poner un presupuesto mensual.'],
+      where: 'Se abre desde Ajustes → "Categorías y presupuestos".' }
+  ];
+
+  const tabBtn = (t) =>
+    '<button type="button" class="tab" role="tab" id="tab-' + t.id + '" data-id="' + t.id + '" aria-selected="false" aria-controls="tourPanel" tabindex="-1" aria-label="' + t.name + '">' +
+    ic(t.icon) + '<span>' + t.short + '</span></button>';
+  $('tabsMain').innerHTML = TABS.filter((t) => t.main).map(tabBtn).join('');
+  $('tabsExtra').innerHTML = TABS.filter((t) => !t.main).map(tabBtn).join('');
+
+  const tabEls = TABS.map((t) => $('tab-' + t.id));
+  function select(id, focus) {
+    const t = TABS.find((x) => x.id === id);
+    tabEls.forEach((el) => {
+      const on = el.dataset.id === id;
+      el.setAttribute('aria-selected', on ? 'true' : 'false');
+      el.tabIndex = on ? 0 : -1;
+    });
+    $('phoneTitle').textContent = t.name;
+    $('phoneScreen').innerHTML = t.mini;
+    const panel = $('tourPanel');
+    panel.setAttribute('aria-labelledby', 'tab-' + id);
+    panel.innerHTML =
+      '<p class="eyebrow">' + (t.main ? 'Pestaña' : 'Pantalla') + '</p>' +
+      '<h3 class="display">' + t.name + '</h3>' +
+      '<p>' + t.desc + '</p>' +
+      '<ul class="bullets">' + t.pts.map((p) => '<li>' + p + '</li>').join('') + '</ul>' +
+      '<p class="where">' + t.where + '</p>';
+    if (focus) $('tab-' + id).focus();
+  }
+  tabEls.forEach((el) => {
+    el.addEventListener('click', () => select(el.dataset.id, false));
+    el.addEventListener('keydown', (e) => {
+      const i = tabEls.indexOf(el);
+      let j = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % tabEls.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + tabEls.length) % tabEls.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = tabEls.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      select(tabEls[j].dataset.id, true);
+    });
+  });
+  select('resumen', false);
+
+  // ---------- cargar un gasto ----------
+  const STEPS = [
+    ['Tocá Agregar', 'En el celu, los botones − y + (gasto e ingreso). En la compu, los botones de arriba o las teclas <span class="keys"><kbd>g</kbd><kbd>i</kbd></span>.'],
+    ['Escribí el monto', 'Es una calculadora: acepta cuentas, como 1200 + 350. La tecla = (o Enter) resuelve el resultado.'],
+    ['Elegí la categoría', 'Comida, transporte, casa… las que armaste en Categorías.'],
+    ['Medio de pago', 'Efectivo, Bizum, Débito o Crédito. Es opcional y la app te propone el último que usaste en ese dispositivo.'],
+    ['Guardá', 'La fecha viene en hoy; si fue otro día, la cambiás. Listo: queda guardado en tu Notion.']
+  ];
+  $('steps').innerHTML = STEPS.map(([h, p], i) =>
+    '<li class="step"><span class="num" aria-hidden="true">' + (i + 1) + '</span><h3 class="display">' + h + '</h3><p>' + p + '</p></li>').join('');
+
+  // ---------- tres palabras ----------
+  const THREE = [
+    { cls: 'lime', k: 'Disponible hoy', fig: '€ 1.300', p: 'Toda tu plata, acumulada: el saldo inicial más todo lo registrado hasta hoy. <strong>No depende del período</strong> que estés mirando: si cambia el mes, sigue igual. Es el único bloque lima de la app.' },
+    { cls: '', k: 'Balance', fig: '+ € 400', p: 'Ingresos menos gastos del período que estás mirando (un día, una semana, un mes…). Si mirás otro período, este número cambia.' },
+    { cls: '', k: 'Saldo al inicio', fig: '€ 900', p: 'Lo que tenías al comenzar el período que estás mirando: el saldo inicial más todo lo anterior a esa fecha.' }
+  ];
+  $('three').innerHTML = THREE.map((t) =>
+    '<div class="card ' + t.cls + '"><p class="eyebrow">' + t.k + '</p><p class="fig">' + t.fig + '</p><p>' + t.p + '</p>' +
+    (t.cls === 'lime' ? '<p class="note" style="color:var(--on-lime)">Cifras de muestra.</p>' : '') + '</div>').join('');
+
+  // ---------- fijos ----------
+  $('fijosList').innerHTML = [
+    'Creás el fijo una vez: nombre, monto, categoría y cada cuánto se repite.',
+    'Cada fila te dice, para este mes: "Vence 26 oct", "Pendiente · vence hoy" o "Pagado 28 sep".',
+    'Cuando pagás, tocás el tilde (Registrar pago). Se abre el modal de gasto ya cargado y la fecha propuesta es hoy.',
+    'Al confirmar se crea el movimiento y el próximo vencimiento avanza un período.',
+    'El contador "N/M pagados" se calcula contra el mes calendario y vuelve a 0 cada mes.'
+  ].map((t) => '<li>' + t + '</li>').join('');
+  $('freqChips').innerHTML = ['Diaria', 'Semanal', 'Mensual', 'Bimestral', 'Trimestral', 'Semestral', 'Anual', 'Personalizada (cada N días)']
+    .map((f) => '<span class="tag">' + f + '</span>').join('');
+
+  // ---------- hábitos ----------
+  $('habList').innerHTML = [
+    'Un hábito puede ser Diario, Semanal, Mensual o Anual. Una tarea es "Una vez" o Diaria.',
+    'La meta es cuántas veces por período: semanal de 1 a 7, mensual de 1 a 31, anual de 1 a 366.',
+    'El período se reinicia solo: la semana arranca el lunes, y el mes y el año son los del calendario.',
+    'La racha cuenta cuántos períodos seguidos cumpliste.',
+    'Una tarea "Una vez" que se venció y no hiciste sigue apareciendo en Hoy hasta que la tildes.',
+    'Archivar no borra: el hábito sale de Hoy pero conserva su historial, sus puntos y sus logros.'
+  ].map((t) => '<li>' + t + '</li>').join('');
+  $('ptsBody').innerHTML = [
+    ['Tildar un hábito', '+10'],
+    ['Completar una tarea', '+5'],
+    ['Llegar a la meta semanal (bonus)', '+20'],
+    ['Llegar a la meta mensual (bonus)', '+50'],
+    ['Llegar a la meta anual (bonus)', '+200'],
+    ['Nivel nuevo', 'cada 250']
+  ].map(([a, p]) => '<tr><td>' + a + '</td><td class="pts">' + p + '</td></tr>').join('');
+
+  const LOGROS = [
+    ['Primer paso', 'Tildá tu primer hábito o tarea', 'star'],
+    ['Racha de 7', 'Cumplí un hábito 7 períodos seguidos', 'flame'],
+    ['Racha de 30', 'Cumplí un hábito 30 períodos seguidos', 'flame'],
+    ['Racha de 100', 'Cumplí un hábito 100 períodos seguidos', 'flame'],
+    ['Semana perfecta', 'Tildá todos tus hábitos diarios los 7 días de una semana', 'week'],
+    ['Mes perfecto', 'Tildá todos tus hábitos diarios todos los días de un mes', 'cal'],
+    ['100 tildes', 'Sumá 100 tildes de hábitos', 'check'],
+    ['500 tildes', 'Sumá 500 tildes de hábitos', 'check'],
+    ['10 tareas', 'Completá 10 tareas', 'list'],
+    ['50 tareas', 'Completá 50 tareas', 'list'],
+    ['Meta anual', 'Cumplí la meta de un hábito anual', 'box']
+  ];
+  $('logros').innerHTML = LOGROS.map(([t, d, i]) =>
+    '<div class="logro"><span class="ic-box">' + ic(i) + '</span><div><h4>' + t + '</h4><p>' + d + '</p></div></div>').join('');
+
+  // ---------- dónde se guarda ----------
+  const arrow = '<div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONS.arrow + '</svg></div>';
+  $('flow').innerHTML =
+    '<div class="box"><p class="eyebrow">1</p><h3 class="display">Tu dispositivo</h3><p>Celu o compu. Ahí abrís la app y cargás todo.</p></div>' + arrow +
+    '<div class="box"><p class="eyebrow">2</p><h3 class="display">Una Monedita</h3><p>Muestra tus datos y los calcula. No guarda nada por su cuenta.</p></div>' + arrow +
+    '<div class="box inv"><p class="eyebrow" style="color:var(--paper)">3</p><h3 class="display">Tu Notion</h3><p>Acá viven tus datos de verdad, en bases que son tuyas.</p></div>';
+
+  const DBS = [
+    ['Transactions', 'Tus gastos e ingresos: monto, moneda, fecha, categoría, nota y medio de pago.'],
+    ['Categories', 'Las categorías, con su ícono y su color.'],
+    ['Accounts', 'La cuenta principal, donde se guarda tu saldo inicial.'],
+    ['Subscriptions', 'Tus fijos: gastos e ingresos que se repiten.'],
+    ['Budgets', 'Los presupuestos mensuales por categoría.'],
+    ['FX Rates', 'Viene en la plantilla de Notion, pero la app no la usa.'],
+    ['Habits', 'Tus hábitos y tareas: tipo, frecuencia, meta y estado.'],
+    ['HabitLogs', 'Los tildes: una fila por hábito y por mes, con los días en que lo hiciste.']
+  ];
+  $('dbBody').innerHTML = DBS.map(([n, d]) => '<tr><td class="nm">' + n + '</td><td>' + d + '</td></tr>').join('');
+
+  $('connList').innerHTML = [
+    'No hay usuario ni contraseña: conectar tu Notion es el ingreso. En /setup pegás el token de tu integración y la dirección de tu página.',
+    'Con la opción "Recordar en este dispositivo" la conexión dura unos 400 días. Sin recordar, se borra al cerrar el navegador.',
+    'Cada dispositivo guarda su propia conexión y ve solamente su Notion.',
+    'Las bases nuevas, como las de Hábitos, la app las crea sola en tu Notion.'
+  ].map((t) => '<li>' + t + '</li>').join('');
+
+  // ---------- preguntas ----------
+  const FAQ = [
+    ['Creé un hábito en Notion y no aparece en la app', 'Casi seguro está archivado. Los hábitos archivados no se muestran en Hoy. En tu base Habits, revisá la propiedad Status: tiene que decir Activo.'],
+    ['Me pide conectar Notion otra vez', 'Pasa si la conexión se borró: por ejemplo, si no marcaste "Recordar", si cerraste el navegador, o si Notion rechazó el token. En el iPhone, Safari borra las cookies, pero con "Recordar" la app guarda una copia y se reconecta sola. Si igual te lo pide, entrá a /setup y volvé a conectar.'],
+    ['Dice "Notion no deja crear más…"', 'Tu workspace de Notion se quedó sin bloques gratis del plan. Podés seguir viendo todo, pero no crear movimientos nuevos. Se arregla en Notion: liberá espacio o mejorá el plan.'],
+    ['¿Los fijos se anotan solos?', 'No. Un fijo es una plantilla: recién se convierte en movimiento cuando tocás el tilde para registrar el pago.'],
+    ['¿Convierte entre monedas?', 'No. Podés cargar en euros, pesos o dólares, pero la app suma todo sin convertir. Si mezclás monedas, los totales no son una cuenta válida.'],
+    ['Cambié la meta de un hábito y cambiaron mis puntos', 'Es normal. Los puntos no se guardan: se calculan al mirar, así que un cambio de meta recalcula los bonus.'],
+    ['¿Puedo usarla en el celu y en la compu a la vez?', 'Sí. Cada dispositivo se conecta una vez y los dos usan el mismo Notion, así que ves los mismos datos.']
+  ];
+  $('faqList').innerHTML = FAQ.map(([q, a]) => '<details><summary>' + q + '</summary><div class="ans"><p>' + a + '</p></div></details>').join('');
+
+  // ---------- nav activa ----------
+  const links = [...document.querySelectorAll('#secnav a')];
+  const setOn = (id) => links.forEach((a) => {
+    const on = a.getAttribute('href') === '#' + id;
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  });
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => { if (e.isIntersecting) { setOn(e.target.id); const a = links.find((l) => l.classList.contains('on')); if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    SECS.forEach(([id]) => io.observe($(id)));
+  }
+}
+</script>
+</body>
+</html>

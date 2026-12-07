@@ -418,6 +418,16 @@ export function Ajustes() {
           <Icon name="ChevronRight" size={20} stroke={1.75} color="var(--text)" />
         </button>
 
+        <a
+          className="card"
+          href="/guia.html"
+          style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "var(--text)", textDecoration: "none" }}
+        >
+          <Icon name="BookOpen" size={20} stroke={1.75} color="var(--text)" />
+          <span style={{ flex: 1, fontWeight: 500, fontSize: 14, minWidth: 0 }}>Cómo funciona la app</span>
+          <Icon name="ChevronRight" size={20} stroke={1.75} color="var(--text)" />
+        </a>
+
         <Row label="Moneda" hint="Usada al registrar nuevos movimientos">
           <Pills label="Moneda" value={currency} onChange={(v) => setCurrency(v as AppCurrency)} options={[{ value: "EUR", label: "€ Euro" }, { value: "ARS", label: "$ Peso" }, { value: "USD", label: "US$ Dólar" }]} />
         </Row>
