@@ -2,7 +2,7 @@ import { getNotionClient, queryDatabase, ensureDatabaseProps, createDatabase, li
 import type { NotionCreds } from "@/lib/auth/session";
 import { HabitSchema, HabitLogSchema } from "./schemas";
 import { getTitle, getSelect, getNumber, getRichText, getDate, getRelationId } from "./helpers";
-import { parseDays, serializeDays, toggleDay, monthKey } from "@/lib/habits";
+import { parseDays, serializeDays, planDayWrite, monthKey } from "@/lib/habits";
 import type { HabitDef, HabitLog, HabitKind, HabitFreq, HabitStatus } from "@/lib/habits";
 import type { PageObjectResponse } from "@notionhq/client/build/src/api-endpoints";
 
@@ -251,14 +251,18 @@ export async function setHabitDay(
     return pageToLog(page as PageObjectResponse);
   }
 
-  const current = pageToLog(found[0]);
-  const days = toggleDay(current.days, day, done);
-  const page = await notion.pages.update({
-    page_id: current.id,
-    properties: {
-      Days: { rich_text: days.length ? [{ text: { content: serializeDays(days) } }] : [] },
-      Count: { number: days.length },
-    },
-  });
-  return pageToLog(page as PageObjectResponse);
+  // Puede haber páginas duplicadas del mismo mes (tildes concurrentes): se
+  // opera sobre todas y se devuelve la vista unida (id = la primera).
+  const pages = found.map(pageToLog);
+  const plan = planDayWrite(pages, day, done);
+  for (const w of plan.writes) {
+    await notion.pages.update({
+      page_id: w.id,
+      properties: {
+        Days: { rich_text: w.days.length ? [{ text: { content: serializeDays(w.days) } }] : [] },
+        Count: { number: w.days.length },
+      },
+    });
+  }
+  return { id: pages[0].id, habitId: habit.id, month, days: plan.merged };
 }

@@ -4,7 +4,7 @@
 
 import {
   parseDays, serializeDays, toggleDay, monthKey, doneDates, periodBounds, countInPeriod, isDone, doneOn,
-  isVisibleToday, streak, bestStreak, statsFor, pointEvents, pointsIn, levelFor, achievements, LEVEL_SIZE, MAX_TARGET,
+  isVisibleToday, planDayWrite, streak, bestStreak, statsFor, pointEvents, pointsIn, levelFor, achievements, LEVEL_SIZE, MAX_TARGET,
   type HabitDef, type HabitLog,
 } from "../lib/habits";
 
@@ -178,6 +178,33 @@ eq("diaria", periodBounds("Diaria", "2026-12-07"), { start: "2026-12-07", end: "
   check("annual", byId(achievements([an], [log("an", "2026-03-01", [1]), log("an", "2026-09-01", [2])], "2026-12-07"), "annual").unlocked);
   eq("annual progreso", byId(achievements([an], [log("an", "2026-03-01", [1])], "2026-12-07"), "annual").progress, 0.5);
   check("ticks100", byId(achievements([h], Array.from({ length: 4 }, (_, i) => log("h", `2026-0${i + 1}-01`, Array.from({ length: 25 }, (_, j) => j + 1))), "2026-12-07"), "ticks100").unlocked);
+}
+
+{
+  // planDayWrite
+  const dup = [{ id: "a", days: [1, 5] }, { id: "b", days: [5, 7] }];
+  const u = planDayWrite(dup, 5, false);
+  eq("untick en duplicados: saca de ambas", u.writes, [{ id: "a", days: [1] }, { id: "b", days: [7] }]);
+  eq("untick en duplicados: merged", u.merged, [1, 7]);
+  const u2 = planDayWrite(dup, 7, false);
+  eq("untick día solo en la 2da página", u2.writes, [{ id: "b", days: [5] }]);
+  eq("untick día solo en la 2da: merged", u2.merged, [1, 5]);
+  const t1 = planDayWrite(dup, 7, true);
+  eq("tick ya presente: sin escrituras", t1.writes, []);
+  eq("tick ya presente: merged unido", t1.merged, [1, 5, 7]);
+  const t2 = planDayWrite(dup, 3, true);
+  eq("tick nuevo: va a la primera", t2.writes, [{ id: "a", days: [1, 3, 5] }]);
+  eq("tick nuevo: merged", t2.merged, [1, 3, 5, 7]);
+  const t3 = planDayWrite([], 4, true);
+  eq("tick sin páginas: sin escrituras (crear)", t3.writes, []);
+  eq("tick sin páginas: merged", t3.merged, [4]);
+  eq("untick sin páginas", planDayWrite([], 4, false), { writes: [], merged: [] });
+  eq("untick ausente: sin escrituras", planDayWrite(dup, 9, false).writes, []);
+
+  // statsFor: createdAt UTC un día después del primer tilde
+  const late = mk({ id: "late", createdAt: "2026-12-08" });
+  const sl = statsFor({ start: "2026-12-01", end: "2026-12-31" }, [late], [log("late", "2026-12-01", [7])], "2026-12-08");
+  eq("statsFor cuenta el día del primer tilde anterior a createdAt", sl.perHabit, [{ habitId: "late", done: 1, expected: 2, pct: 0.5 }]);
 }
 
 if (failures.length) {

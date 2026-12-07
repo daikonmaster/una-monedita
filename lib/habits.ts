@@ -115,6 +115,33 @@ export function monthKey(iso: string): string {
   return iso.slice(0, 7) + "-01";
 }
 
+// Decide qué escribir al tildar/destildar `day` cuando un mismo hábito+mes tiene
+// 0, 1 o varias páginas de log (duplicadas por tildes concurrentes). Pura.
+// - destildar: se saca el día de TODAS las páginas que lo tengan.
+// - tildar: si alguna ya lo tiene, no se escribe nada; si no, se agrega a pages[0].
+// - sin páginas: writes vacío (el que llama crea la página si `done`).
+// `merged` es la unión de días ya aplicada el cambio.
+export function planDayWrite(
+  pages: { id: string; days: number[] }[],
+  day: number,
+  done: boolean,
+): { writes: { id: string; days: number[] }[]; merged: number[] } {
+  const writes: { id: string; days: number[] }[] = [];
+  if (done) {
+    if (pages.length > 0 && !pages.some((p) => p.days.includes(day))) {
+      writes.push({ id: pages[0].id, days: toggleDay(pages[0].days, day, true) });
+    }
+  } else {
+    for (const p of pages) {
+      if (p.days.includes(day)) writes.push({ id: p.id, days: toggleDay(p.days, day, false) });
+    }
+  }
+  const all = new Set<number>(pages.flatMap((p) => p.days));
+  if (done) all.add(day);
+  else all.delete(day);
+  return { writes, merged: [...all].sort((a, b) => a - b) };
+}
+
 // ---- tildes ----
 export function doneDates(habitId: string, logs: HabitLog[]): string[] {
   const out = new Set<string>();
@@ -237,7 +264,12 @@ export function statsFor(
     const f = freqOf(h);
     if (!f) continue;
     if (h.status === "Archivado" && done === 0) continue;
-    const lo = range.start > h.createdAt ? range.start : h.createdAt;
+    // createdAt viene en UTC: un hábito creado de noche puede figurar un día
+    // después de su primer tilde, así que el inicio efectivo es el menor de ambos.
+    const ticks = doneDates(h.id, logs);
+    const first = ticks.reduce((m, d) => (d < m ? d : m), h.createdAt);
+    const start = first < h.createdAt ? first : h.createdAt;
+    const lo = range.start > start ? range.start : start;
     const hi = range.end < today ? range.end : today;
     let periods = 0;
     if (lo <= hi) {
