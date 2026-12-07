@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getHabits, updateHabit } from "@/lib/notion/habits";
 import { withNotionErrors } from "@/lib/notion/errors";
-import { habitContext, validCombo, isoDate, KINDS, FREQS } from "@/lib/notion/habits-route";
+import { habitContext, isNotionId, validCombo, isoDate, KINDS, FREQS } from "@/lib/notion/habits-route";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const ctx = await habitContext(request, true);
   if ("error" in ctx) return ctx.error;
   const { id } = await params;
+  if (!isNotionId(id)) return NextResponse.json({ error: "Id inválido" }, { status: 400 });
 
   const body = await request.json().catch(() => null);
   if (body === null) return NextResponse.json({ error: "JSON inválido" }, { status: 400 });

@@ -22,6 +22,9 @@ export function validCombo(kind: HabitKind, frequency: HabitFreq, target: number
   return null;
 }
 
+// Id de página de Notion: 32 hex, con o sin guiones.
+export const isNotionId = (id: string): boolean => /^[0-9a-f]{32}$/i.test(id.replace(/-/g, ""));
+
 export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato esperado: YYYY-MM-DD")
