@@ -40,10 +40,24 @@ const HABIT_LOGS_PROPS: Record<string, unknown> = {
 // Idempotente: busca las bases hijas de la página por título, crea las que
 // falten (Habits primero, después HabitLogs con la relación) y completa las
 // propiedades que les falten. Devuelve los ids y los títulos creados.
-export async function ensureHabitsDatabases(
-  parentPageId: string,
-  token: string
-): Promise<{ habits: string; habitLogs: string; created: string[] }> {
+type EnsureResult = { habits: string; habitLogs: string; created: string[] };
+
+// Una sola ejecución en vuelo por página: dos pestañas en la primera visita no
+// crean bases duplicadas dentro de la misma instancia. Entre instancias
+// (serverless) la carrera sigue siendo posible.
+const inFlight = new Map<string, Promise<EnsureResult>>();
+
+export function ensureHabitsDatabases(parentPageId: string, token: string): Promise<EnsureResult> {
+  const running = inFlight.get(parentPageId);
+  if (running) return running;
+  const p = ensureHabitsDatabasesOnce(parentPageId, token).finally(() => {
+    if (inFlight.get(parentPageId) === p) inFlight.delete(parentPageId);
+  });
+  inFlight.set(parentPageId, p);
+  return p;
+}
+
+async function ensureHabitsDatabasesOnce(parentPageId: string, token: string): Promise<EnsureResult> {
   const children = await listChildDatabases(parentPageId, token);
   const find = (title: string) => children.find((c) => c.title.trim() === title)?.id;
   const created: string[] = [];
@@ -72,8 +86,13 @@ export async function ensureHabitsDatabases(
   }
 
   await ensureDatabaseProps(habits, HABITS_PROPS, token);
-  // A HabitLogs ya existente no se le agrega la relación: no se adivina a qué base apunta.
-  await ensureDatabaseProps(habitLogs, HABIT_LOGS_PROPS, token);
+  // Si HabitLogs ya existía sin la relación Habit, se agrega apuntando a la base Habits
+  // de esta misma página (si no, setHabitDay fallaría con un 400 opaco).
+  await ensureDatabaseProps(
+    habitLogs,
+    { Habit: { relation: { database_id: habits, single_property: {} } }, ...HABIT_LOGS_PROPS },
+    token
+  );
 
   return { habits, habitLogs, created };
 }

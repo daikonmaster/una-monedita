@@ -210,7 +210,7 @@ Todas las rutas (salvo `/api/setup` y `/api/setup/restore`) requieren la cookie 
 
 | Ruta | Método | Función |
 |------|--------|---------|
-| `/api/setup` | POST | Conecta Notion (`notionToken`, `pageUrl`, `remember`): valida el token, encuentra las 6 bases, agrega las propiedades que falten a Subscriptions y Transactions (`PaymentMethod`; si falla, no bloquea) y guarda la cookie. Pública, con límite de intentos |
+| `/api/setup` | POST | Conecta Notion (`notionToken`, `pageUrl`, `remember`): valida el token, encuentra las 6 bases, agrega las propiedades que falten a Subscriptions y Transactions (`PaymentMethod`; si falla, no bloquea), crea las bases de Hábitos si faltan (también best-effort) y guarda la cookie. Pública, con límite de intentos |
 | `/api/setup` | DELETE | Desconecta este dispositivo (borra la cookie). Idempotente |
 | `/api/setup/restore` | POST / GET | POST `{ value }`: restaura la cookie desde la copia `um.conn` de localStorage (`401 backup_invalid` si no sirve). GET: devuelve `{ value }` de la cookie recordada para crear esa copia (`404` si no hay). Pública, con CSRF y límite de intentos |
 | `/api/me` | GET | Estado de la conexión `{ connected, via, remember }`; `?full=1` suma los IDs y la página padre |
@@ -221,10 +221,17 @@ Todas las rutas (salvo `/api/setup` y `/api/setup/restore`) requieren la cookie 
 | `/api/categories`, `/api/categories/[id]` | GET, POST / PATCH, DELETE | CRUD (DELETE archiva) |
 | `/api/subscriptions`, `/api/subscriptions/[id]` | GET, POST / PATCH, DELETE | CRUD de fijos |
 | `/api/subscriptions/[id]/pay` | POST | Registra el pago: crea el movimiento y avanza `NextChargeDate`; `409` si ya estaba registrado |
-| `/api/subscriptions/migrate` | POST | Agrega a Subscriptions las propiedades que falten |
+| `/api/subscriptions/migrate` | POST | Agrega a Subscriptions las propiedades que falten y crea las bases de Hábitos si no existen (re-emite la cookie; devuelve `backup` si cambió) |
 | `/api/budgets`, `/api/budgets/[id]` | GET, POST / PATCH | Presupuestos mensuales |
+| `/api/habits` | GET / POST | Lista `{ habits }` / crea (`name`, `kind`, `frequency`, `target`, `date?`, `icon?`; combinaciones y metas validadas) |
+| `/api/habits/[id]` | PATCH | Edita; `status: "Archivado"` lo archiva |
+| `/api/habits/[id]/toggle` | POST | `{ date, done, name }`: tilda o destilda un día (idempotente) |
+| `/api/habits/logs` | GET | Todos los tildes mensuales `{ logs }` |
+| `/api/habits/prepare` | POST | Crea las bases Habits y HabitLogs si faltan y re-emite la cookie con sus ids (`{ ok, created, backup? }`) |
 | `/api/notion/guide` | POST | Publica la guía de agentes en tu Notion |
 | `/api/seed` | POST | Siembra las categorías de diseño si no hay ninguna; `?reset=1` archiva todo y resiembra |
+
+**Hábitos (backend):** las bases `Habits` y `HabitLogs` se crean solas, junto a las demás, al conectar (`/api/setup`), al usar "Preparar Notion" o la primera vez que se abre Hábitos con una conexión vieja (`/api/habits/prepare`); no hay que tocar la plantilla. Sus ids viajan en la cookie (opcionales: una cookie anterior sigue valiendo). Mientras no existan, las rutas de hábitos responden `409 { code: "habits_not_ready" }`. En desarrollo con `DEV_AUTH_BYPASS` los ids salen de `NOTION_DB_HABITS` / `NOTION_DB_HABIT_LOGS` (opcionales). Si el workspace no tiene bloques libres, Notion no deja crearlas (`restricted_resource`) y la app lo avisa.
 
 Sembrar categorías desde la consola del navegador, con la app abierta y conectada:
 

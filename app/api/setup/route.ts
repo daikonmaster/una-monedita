@@ -11,6 +11,8 @@ import {
 import { checkRateLimit, clientIp } from "@/lib/auth/rate-limit";
 import { ensureSubscriptionsSchema } from "@/lib/notion/subscriptions";
 import { ensureTransactionsSchema } from "@/lib/notion/transactions";
+import { listChildDatabases } from "@/lib/notion/client";
+import { ensureHabitsDatabases } from "@/lib/notion/habits";
 
 export const dynamic = "force-dynamic";
 
@@ -41,12 +43,6 @@ function parsePageId(url: string): string | null {
   // Use the LAST 32-hex run — page id sits at the end of the URL.
   const raw = matches[matches.length - 1].toLowerCase();
   return `${raw.slice(0, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}-${raw.slice(16, 20)}-${raw.slice(20)}`;
-}
-
-interface ChildBlock {
-  type: string;
-  id: string;
-  child_database?: { title: string };
 }
 
 // Conectar Notion ES el ingreso, así que esta ruta es pública (el proxy ya cortó el
@@ -91,40 +87,24 @@ export async function POST(request: Request) {
     );
   }
 
-  // 2. List the page's child blocks (paginated).
+  // 2. List the page's child databases (paginated).
   const found: Partial<Record<keyof NotionCreds["dbIds"], string>> = {};
-  let cursor: string | undefined;
   try {
-    do {
-      const u = new URL(`https://api.notion.com/v1/blocks/${pageId}/children`);
-      u.searchParams.set("page_size", "100");
-      if (cursor) u.searchParams.set("start_cursor", cursor);
-      const res = await fetch(u, { headers });
-      if (!res.ok) {
-        const status = res.status;
-        if (status === 404) {
-          return NextResponse.json(
-            { error: "La integración no tiene acceso a esa página. En tu página → menú ⋯ → Conexiones → agrega tu integración." },
-            { status: 400 }
-          );
-        }
-        const detail = await res.json().catch(() => ({}));
-        return NextResponse.json(
-          { error: `Error de Notion (${status})`, detail },
-          { status: 400 }
-        );
-      }
-      const data = (await res.json()) as { results: ChildBlock[]; next_cursor: string | null; has_more: boolean };
-      for (const block of data.results) {
-        if (block.type === "child_database" && block.child_database) {
-          const title = block.child_database.title.trim();
-          const key = DB_TITLE_MAP[title];
-          if (key) found[key] = block.id;
-        }
-      }
-      cursor = data.has_more && data.next_cursor ? data.next_cursor : undefined;
-    } while (cursor);
+    for (const db of await listChildDatabases(pageId, notionToken)) {
+      const key = DB_TITLE_MAP[db.title];
+      if (key) found[key] = db.id;
+    }
   } catch (err) {
+    const status = (err as { status?: unknown }).status;
+    if (status === 404) {
+      return NextResponse.json(
+        { error: "La integración no tiene acceso a esa página. En tu página → menú ⋯ → Conexiones → agrega tu integración." },
+        { status: 400 }
+      );
+    }
+    if (typeof status === "number") {
+      return NextResponse.json({ error: `Error de Notion (${status})`, detail: String(err) }, { status: 400 });
+    }
     return NextResponse.json(
       { error: "No pude conectar con Notion. Intenta de nuevo.", detail: String(err) },
       { status: 500 }
@@ -159,6 +139,16 @@ export async function POST(request: Request) {
     console.warn("[setup] transactions schema:", err);
   }
 
+  // 4b. Bases de Hábitos (Habits / HabitLogs): se crean junto a las demás si faltan.
+  // Best-effort: si falla se omiten los ids y /api/habits/prepare las crea después.
+  let habitIds: { habits: string; habitLogs: string } | null = null;
+  try {
+    const h = await ensureHabitsDatabases(pageId, notionToken);
+    habitIds = { habits: h.habits, habitLogs: h.habitLogs };
+  } catch (err) {
+    console.warn("[setup] habits databases:", err);
+  }
+
   // 5. Cookie cifrada con las credenciales descubiertas (única credencial de la app).
   const creds: NotionCreds = {
     token: notionToken,
@@ -169,6 +159,7 @@ export async function POST(request: Request) {
       subscriptions: found.subscriptions!,
       budgets: found.budgets!,
       fxRates: found.fxRates!,
+      ...(habitIds ?? {}),
     },
   };
   const cookie = await createNotionCookie(creds, remember);
