@@ -82,6 +82,15 @@ async function main() {
   const shortLived = await createNotionCookie(creds, false);
   eq("remember false se conserva", (await readNotionCookie(shortLived))?.remember, false);
 
+  // ids de Hábitos opcionales: una cookie vieja (sin ellos) sigue siendo válida
+  const withHabits: NotionCreds = { ...creds, dbIds: { ...creds.dbIds, habits: "db-ha", habitLogs: "db-hl" } };
+  const hb = await readNotionCookie(await createNotionCookie(withHabits, true));
+  eq("ids de hábitos se conservan", hb?.creds, withHabits);
+  const old = await readNotionCookie(await createNotionCookie(creds, true));
+  check("cookie sin ids de hábitos devuelve credenciales", old !== null);
+  eq("cookie sin ids de hábitos: habits ausente", old?.creds.dbIds.habits, undefined);
+  eq("cookie sin ids de hábitos: habitLogs ausente", old?.creds.dbIds.habitLogs, undefined);
+
   // vencimiento: 400 días recordando, ~24 h sin recordar
   const expOf = async (t: string) => {
     const { payload } = await jwtDecrypt(t, await newKey(), { audience: "um_notion" });

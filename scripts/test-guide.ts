@@ -27,11 +27,14 @@ const md = readFileSync(path.join(process.cwd(), "docs", "NOTION-SCHEMA.md"), "u
 const keys = Object.keys(GUIDE_EXAMPLE_DB_IDS) as Array<keyof typeof GUIDE_EXAMPLE_DB_IDS>;
 const originalCounts = keys.map((k) => count(md, GUIDE_EXAMPLE_DB_IDS[k]));
 
-// ---- el doc trae exactamente los 6 IDs de ejemplo ----
-eq("hay 6 IDs de ejemplo", keys.length, 6);
-keys.forEach((k, i) => check(`el doc contiene el ID de ${k}`, originalCounts[i] >= 1));
-// Todo UUID con prefijo del workspace original que aparezca en el doc debe ser uno de los 6
-// (con o sin guiones): si alguien pega un 7mo ID, personalizeGuide no lo reemplazaría.
+// ---- el doc trae los 6 IDs de ejemplo de las bases base; los de Hábitos son opcionales ----
+const OPTIONAL_KEYS = new Set<string>(["habits", "habitLogs"]);
+eq("hay 8 IDs de ejemplo (6 base + 2 de hábitos)", keys.length, 8);
+keys.forEach((k, i) => {
+  if (!OPTIONAL_KEYS.has(k)) check(`el doc contiene el ID de ${k}`, originalCounts[i] >= 1);
+});
+// Todo UUID con prefijo del workspace original que aparezca en el doc debe ser uno de los conocidos
+// (con o sin guiones): si alguien pega otro ID, personalizeGuide no lo reemplazaría.
 const known = new Set<string>(Object.values(GUIDE_EXAMPLE_DB_IDS));
 const stray = (md.match(/36d5c48e-?39b6-?[0-9a-f-]{4,}/gi) ?? []).filter((id) => !known.has(id));
 eq("no hay otros IDs del workspace original en el doc", stray, []);
@@ -45,6 +48,8 @@ const fake = {
   subscriptions: "  44444444-aaaa-4bbb-8ccc-444444444444  ", // con espacios
   budgets: "55555555-aaaa-4bbb-8ccc-555555555555",
   fxRates: "66666666-aaaa-4bbb-8ccc-666666666666",
+  habits: "77777777-aaaa-4bbb-8ccc-777777777777",
+  habitLogs: "88888888-aaaa-4bbb-8ccc-888888888888",
 };
 const expected: Record<keyof typeof fake, string> = {
   transactions: "11111111-aaaa-4bbb-8ccc-111111111111",
@@ -53,6 +58,8 @@ const expected: Record<keyof typeof fake, string> = {
   subscriptions: "44444444-aaaa-4bbb-8ccc-444444444444",
   budgets: "55555555-aaaa-4bbb-8ccc-555555555555",
   fxRates: "66666666-aaaa-4bbb-8ccc-666666666666",
+  habits: "77777777-aaaa-4bbb-8ccc-777777777777",
+  habitLogs: "88888888-aaaa-4bbb-8ccc-888888888888",
 };
 
 const out = personalizeGuide(md, fake);

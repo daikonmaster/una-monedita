@@ -136,3 +136,75 @@ export async function getDatabaseParentPageId(
   if (parent?.type === "page_id" && typeof parent.page_id === "string") return parent.page_id;
   return null;
 }
+
+// Error de Notion con el status HTTP y el `code` ("restricted_resource",
+// "object_not_found"...) para que notionErrorResponse pueda explicarlo.
+function notionHttpError(prefix: string, status: number, body: unknown): Error {
+  const code = (body as { code?: unknown } | null)?.code;
+  return Object.assign(new Error(`${prefix} ${status}: ${JSON.stringify(body)}`), {
+    status,
+    ...(typeof code === "string" ? { code } : {}),
+  });
+}
+
+// Crea una base de datos hija de `parentPageId` vía REST (mismo motivo que
+// queryDatabase: databases.create del SDK v5 trabaja con data sources).
+export async function createDatabase(
+  parentPageId: string,
+  title: string,
+  properties: Record<string, unknown>,
+  token: string
+): Promise<{ id: string }> {
+  const res = await fetch("https://api.notion.com/v1/databases", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Notion-Version": "2022-06-28",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      parent: { type: "page_id", page_id: parentPageId },
+      title: [{ type: "text", text: { content: title } }],
+      properties,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw notionHttpError("Notion create database error", res.status, err);
+  }
+  return res.json();
+}
+
+// Bases de datos hijas de una página (paginado). Mismo recorrido de bloques que
+// usa /api/setup para encontrar las bases por título.
+export async function listChildDatabases(
+  pageId: string,
+  token: string
+): Promise<Array<{ id: string; title: string }>> {
+  const out: Array<{ id: string; title: string }> = [];
+  let cursor: string | undefined;
+  do {
+    const u = new URL(`https://api.notion.com/v1/blocks/${pageId}/children`);
+    u.searchParams.set("page_size", "100");
+    if (cursor) u.searchParams.set("start_cursor", cursor);
+    const res = await fetch(u, {
+      headers: { Authorization: `Bearer ${token}`, "Notion-Version": "2022-06-28" },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw notionHttpError("Notion list children error", res.status, err);
+    }
+    const data = (await res.json()) as {
+      results: Array<{ id: string; type?: string; child_database?: { title: string } }>;
+      next_cursor: string | null;
+      has_more: boolean;
+    };
+    for (const block of data.results) {
+      if (block.type === "child_database" && block.child_database) {
+        out.push({ id: block.id, title: block.child_database.title.trim() });
+      }
+    }
+    cursor = data.has_more && data.next_cursor ? data.next_cursor : undefined;
+  } while (cursor);
+  return out;
+}

@@ -178,6 +178,8 @@ export const GUIDE_EXAMPLE_DB_IDS: Record<keyof NotionCreds["dbIds"], string> = 
   subscriptions: "36d5c48e-39b6-81fd-b57c-c1d4033101e1",
   budgets: "36d5c48e-39b6-81b5-be41-ed826914438b",
   fxRates: "36d5c48e-39b6-8195-b489-d81b1bd2b9c8",
+  habits: "36d5c48e-39b6-81c4-9d7a-e3f10b5a2c71",
+  habitLogs: "36d5c48e-39b6-81e8-a6b2-f4c7d9102e53",
 };
 
 // 32 hex sin guiones -> UUID 8-4-4-4-12. Cualquier otro valor queda como vino (sin espacios).

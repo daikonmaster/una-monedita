@@ -137,6 +137,8 @@ const DB_ID_LABELS: Record<string, string> = {
   subscriptions: "Subscriptions",
   budgets: "Budgets",
   fxRates: "FX Rates",
+  habits: "Hábitos",
+  habitLogs: "Registro de hábitos",
 };
 
 function MantenimientoSection() {
